@@ -9,11 +9,15 @@ panel. LiNC never starts a program by itself and never starts one when you load 
 \begin{itemize}
   \item Press \keycap{F6} for Program, then \keycap{F6} again for Files. On any other page,
         \chordtwo{Ctrl}{O} opens Files directly.
-  \item The right-hand pane lists the program directory. It comes from the controller's
-        \texttt{PROGRAM\_PREFIX}; there is no second copy of that path in the interface.
+  \item The right-hand pane lists the program directory named by the controller's
+        \texttt{PROGRAM\_PREFIX}. There is no second copy of that path in the
+        interface. \keycap{F10} flips the pane to \state{RECENT}, the programs opened
+        most recently; \keycap{Enter} on a recent row loads it. Copy, duplicate, rename
+        and delete act on a directory row, so they are not offered on the recent list.
   \item The left-hand pane shows removable media. \keycap{Enter} on a file there copies it
         into the program directory.
-  \item \keycap{Enter} on a program in the right-hand pane loads it.
+  \item \keycap{Enter} on a program in the right-hand pane loads it. \keycap{P} reads it
+        into the prepared document instead (section~\ref{sec:prepared}).
 \end{itemize}
 
 Loading always does the same four things: it closes Files, switches to Program in the
@@ -46,13 +50,59 @@ The Program page is the checking surface, and the Machine page is the running su
         drawn solid red, split at the exact crossing, so a program that would crash is
         visible before it runs.
   \item \textbf{RED means outside the machine.} It is not a style accent and it is not a
-        warning about the toolpath's shape.
+        warning about the toolpath's shape. The same finding is listed as a fault on the
+        first offending line, and named in a banner: \state{PROGRAM OUTSIDE MACHINE LIMITS
+        AT LINE n (…) — CYCLE START IS BLOCKED}.
   \item \textbf{The preview validates.} A parse error keeps the last valid drawing and marks
         the offending line; it never draws a guess.
   \item \textbf{The modal pane} shows the active units, plane, motion mode, work system and
         compensation, read from the controller as the program runs.
   \item \textbf{The G-code help} answers questions offline: \chordtwo{Ctrl}{H}.
 \end{itemize}
+
+\subsection*{Every fault is marked, and the faults can be walked}
+
+The editor marks every block-level fault at once, not only the one that stopped the
+drawing: an unclosed comment, an unknown word letter, a word with no value, two words
+with the same letter, a number that is not a number, a G or M code out of range, a
+negative feed or speed, an \texttt{N} word that is not first, an unbalanced bracket. The
+word at fault is underlined in red, its line is washed red and its gutter number turns
+red. The preview's own fatal fault joins the list.
+
+\chordtwo{Ctrl}{PageDown} and \chordtwo{Ctrl}{PageUp} walk the list, wrapping at both
+ends, and move the caret and the scroll to the fault's line. The status row shows the
+counter and the line in front of the message; only the message is fitted to the pane.
+The fault on the line under the cursor is shown in full in an opaque red box that sits
+clear of the line it describes.
+
+\shot{img/ui/program-faults.png}{A program the interpreter refused: the offending line is
+marked, the full reason sits in a red box clear of the line, and \state{PROG OK} reads
+\state{NOT OK} in the top bar.}{fig:faults}
+
+\subsection*{The run gate: PROG OK}
+
+The top bar carries \state{PROG OK}. It is the same verdict the machine's HAL sees on
+\halpin{linc.program-ok}, and it is open only while all of these hold:
+
+\begin{itemize}
+  \item the loaded program is the file the controller holds;
+  \item the buffer has no unsaved change;
+  \item the program holds no block-level fault;
+  \item the controller's interpreter has not refused or crashed on it;
+  \item no interpreter check is still in flight.
+\end{itemize}
+
+When the gate is shut the top bar reads \state{NOT OK} in red, and the hover names the
+first condition to fix. With \texttt{[program] verify\_on\_load}, the controller's own
+interpreter (\texttt{rs274}) reads the file before it is loaded, catching what one block
+cannot decide -- a feed rate never set, an arc against the wrong plane, a tool the table
+lacks. Its refusal blocks the load with its own words. A machine without \texttt{rs274}
+skips the check silently, and the load proceeds.
+
+A program with a fault is not loaded into the interpreter. The file still opens in the
+editor with its faults marked, but the controller never receives it, so the panel's
+CYCLE START has nothing to run. A check in flight is not an answer either: the gate
+stays shut from the moment the check starts until its verdict is applied.
 
 The Machine page carries the same toolpath plus the program card: the listing with the
 executing line, the modal band, the progress bar and a status word. That word reads
@@ -61,30 +111,40 @@ the screen.
 
 \section{Starting the program: cycle start}
 
-The panel's \pbtn{CYCLE START} starts the loaded program. The controller gates it, and the
-usual conditions are:
+The panel's \pbtn{CYCLE START} starts or resumes the loaded program. LiNC reads the
+key itself: on the press it asks the run gate and either sends one run command to the
+controller or refuses the press and says why. No HAL chain carries the panel key to
+the controller's run input, so a press LiNC refuses sends nothing at all, and a press
+it accepts sends exactly one command. The same key resumes a paused program.
+
+The gate requires:
 
 \begin{itemize}
   \item machine power on, no emergency stop,
   \item every axis homed,
-  \item the interpreter idle: not running, not waiting for a tool change,
+  \item the interpreter idle -- not running, not waiting for a tool change (a paused
+        program is resumed by the same key and skips this check),
   \item the panel's mode selector in \textbf{AUTO},
-  \item panel data current, program protect irrelevant to running but relevant to editing.
+  \item panel data current, not stale,
+  \item the program interlock open: \state{PROG OK}.
 \end{itemize}
 
-LiNC does not issue cycle start. It shows the line and the progress, and it shows the
-controller's own error in the messages when a start is refused.
+A refused press raises the banner \state{CYCLE START REFUSED — <reason>} and a matching
+toast, and logs the press. The key does not go quiet. The reasons are the operator's
+own conditions, in the order to fix them, and the banner goes away as soon as the
+condition does.
 
 \section{Starting at a line: RUN FROM LINE}
 
 \chordtwo{Ctrl}{R} on the Program page starts the loaded program at the selected line.
 A line number is the one program-start input the panel cannot supply, so this is the only
-program start the interface issues.
+start the interface issues on its own initiative; CYCLE START is issued on the panel's
+press.
 
 \begin{itemize}
   \item It runs only when a program is loaded, the interpreter is idle, the machine is on, no
-        emergency stop is latched, every axis is homed, the panel data is current and the
-        selector is in AUTO.
+        emergency stop is latched, every axis is homed, the panel data is current, the
+        selector is in AUTO and the program interlock is open.
   \item A confirmation names the line and its block and states that the lines before it are
         skipped: work and tool offsets, feed, spindle and coolant are not restored, and
         motion starts from the current position.
@@ -104,8 +164,11 @@ the arrow keys is kept until the next run starts.
 \begin{itemize}
   \item The executing line is marked in the listing with a bar and a tinted row, and the view
         scrolls to keep it visible.
-  \item The bottom bar shows \state{LN 12/340 34\%}: the executing line, the line count and
-        the progress.
+  \item The bottom bar shows \state{LN 12/340 34\%} before the first cycle start, and
+        \state{34\% CYCLE 0:01:12 / ~0:04:52} once the run has a clock: the progress, the
+        cycle time already run and the modelled total. The estimate is built from the
+        preview's moves and feeds, learns from each finished move, and follows the
+        overrides when they are turned.
   \item The Machine page's toolpath draws the live tool trail in its own colour, separate
         from the program path. \chordtwo{Ctrl}{L} clears the trail without touching
         the program.
@@ -113,13 +176,66 @@ the arrow keys is kept until the next run starts.
         already cut is eaten out of the program path, so the card shows only what is left.
   \item Feed hold, single block, block delete, optional stop and cycle stop are panel keys.
         They are wired to the controller, not to LiNC.
+  \item When a run reaches its last command, the editor returns to line 1, because that is
+        where the next cycle starts, and keeps the finished line marked. A run that was
+        stopped part way keeps its selection: that line answers where it stopped.
 \end{itemize}
 
 \begin{notebox}
-  The editor is read-only while a program runs. Clicking into the listing selects a line for
-  the view; it does not edit the running program, because the controller runs the copy it
-  opened, not the buffer.
+  The loaded program's editor is read-only while it runs. Clicking into the listing selects
+  a line for the view; it does not edit the running program, because the controller runs the
+  copy it opened, not the buffer. The prepared document is another file and stays editable.
 \end{notebox}
+
+\section{Preparing the next program}
+\label{sec:prepared}
+
+The Program page holds two documents. The \emph{loaded} program is the controller's.
+The \emph{prepared} program is a file being written for the next cycle, and there is
+at most one. Preparing, editing or saving it never reaches the controller; only the
+handoff opens it there. This is what lets the next job be set up while the current one
+cuts.
+
+\shot{img/ui/program-prepared.png}{A program is being prepared while the loaded one runs.
+The strip reports the run; the editor's header reads \state{PREPARING: spiral.ngc}; the
+toolpath, modal pane and faults describe the prepared file.}{fig:prepared}
+
+\begin{itemize}
+  \item \keycap{P} in Files reads the selected program into the prepared document. It
+        works in every machine state, a run included, and never asks the controller to
+        open the file. The read is refused for the loaded program's own file, for a file
+        outside the program directory, for an extension the profile does not load, and
+        when the read itself fails.
+  \item A pinned strip above the panes appears once a prepared program exists. It reports
+        only the run: state word, loaded file, progress, line and executing block. It
+        starts, pauses and resets nothing.
+  \item The editor's header names the document in front. While the prepared file is
+        shown it reads \state{PREPARING: <file>}, with the dirty marker.
+  \item The prepared buffer accepts typing while the panel link is up and PROGRAM
+        PROTECT is known off. The panel mode and the interpreter's state are the loaded
+        program's business, so neither gates a file the controller does not hold.
+  \item \chordtwo{Ctrl}{S} saves the document in front. A prepared save is a file-only
+        write: it replaces the file and leaves the loaded program, its running text and
+        the interlock untouched. It refuses a target that resolves onto the loaded
+        program's path, and, while a program runs, a target under the machine's
+        \texttt{SUBROUTINE\_PATH}, because the interpreter reopens a subroutine when it
+        calls one. There is no save-as for a prepared document.
+  \item \chordtwo{Ctrl}{N} (or \sbtn{LOAD PREP} in the shortcut pane) hands the prepared
+        buffer to the controller. It passes the same syntax and interpreter gate as
+        LOAD; a refused buffer stays prepared and the reason names the gate. The write
+        and the open are one command: AUTO then starts the text the operator checked. A
+        handoff is refused while a program runs or the interpreter is not idle, and when
+        the loaded buffer has unsaved changes the dialog offers discard, save of the
+        loaded buffer, or cancel. One handoff in flight ignores further presses.
+  \item \chordtwo{Ctrl}{W} closes the prepared document and gives the editor back to
+        the loaded one, asking first when the prepared buffer is dirty. Loading the
+        prepared file from Files is the handoff, not a second load.
+\end{itemize}
+
+While the prepared file is in front, the toolpath card, the modal pane, the fault list
+and the card's estimated total time all describe the prepared file. The live layer --
+the trail, the tool head and the executing-line marker -- belongs to the loaded program
+and is off.
 
 \section{Stopping and resetting}
 
@@ -165,6 +281,6 @@ reports that no program is loaded.
 \section{Program changed on disk}
 
 If the file on disk changes while it is open in the buffer, Program shows the banner
-\state{PROGRAM CHANGED EXTERNALLY — unsaved buffer preserved. Save will use the current
-revision.} The buffer does not reload itself and does not lose your edits. Decide: save over
-the new file, or discard and load again.
+\state{PROGRAM CHANGED EXTERNALLY} with the note that the unsaved buffer is preserved and
+that a save will use the current revision. The buffer does not reload itself and does not
+lose your edits. Decide: save over the new file, or discard and load again.

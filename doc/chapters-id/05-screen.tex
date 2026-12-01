@@ -1,0 +1,249 @@
+\chapter{Layar}
+\label{ch:screen}
+
+Layar memiliki kerangka tetap. Setiap halaman mempertahankan bingkai yang sama,
+sehingga angka yang dipantau operator selalu berada di tempat yang sama.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/crops/topbar.png}
+  \caption{Bilah atas. Kiri: merek, nama mesin, mode panel dan task. Tengah:
+           program, interloknya, dan metrik mesin. Kanan: tautan panel, penghitung
+           pesan dan alarm, laju bingkai, dan jam.}
+  \label{fig:topbar}
+\end{figure}
+
+\shot{img/ui/machine.png}{Halaman Machine. Kerangka di sekelilingnya -- bilah
+atas, kolom navigasi, panel pintasan, bilah bawah -- ada di setiap halaman.}{fig:screen-main}
+
+\section{Bilah atas}
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.0cm, style=nextline]
+  \item[LiNC] Merek kata, atau gambar merek profil bila \texttt{[ui] logo}
+        menyebutkannya. Nama mesin berada di sebelahnya, dengan lencana
+        \state{SIM} saat sesi adalah simulasi.
+  \item[PANEL] Posisi pemilih mode panel. Berwarna aksen saat valid, merah saat
+        mode tidak diketahui atau tidak valid. \state{TASK} di sebelahnya adalah
+        mode controller sendiri.
+  \item[PROGRAM] Nama berkas program termuat, atau \state{-{}-} bila tidak ada
+        yang termuat. Nama panjang dipotong di tengah dengan elipsis; nama
+        lengkap ada pada hover.
+  \item[PROG OK] Apakah program termuat boleh dimulai: \state{OK}, atau
+        \state{NOT OK} berwarna merah. Hover menyebut kondisi yang menghalangi
+        (bab~\ref{ch:running}).
+  \item[STATE] \state{IDLE}, \state{RUNNING}, atau \state{PAUSED}, dengan warna
+        yang sesuai.
+  \item[TOOL] Pahat di spindel menurut laporan controller.
+  \item[SPINDLE] Kecepatan spindel terukur dalam putaran per menit.
+  \item[FEED] Laju pemakanan yang diprogram.
+  \item[WORK] Sistem koordinat kerja yang aktif.
+  \item[EXT] Pergeseran global \texttt{G92}, menyebut sumbu yang digesernya.
+        Tidak ada saat nol, sehingga sesi yang tidak menggunakannya
+        mempertahankan lebar bilah (bab~\ref{ch:tools}).
+  \item[NET] Status tautan eksternal (bab~\ref{ch:power}).
+\end{description}
+
+Di kanan: titik status \state{PANEL} dengan status tautannya, penghitung pesan
+dan alarm, laju render, dan jam. Laju bingkai di bawah 30 berwarna kuning: itu
+angka pertama yang ditanyakan saat antarmuka terasa lambat.
+
+\begin{notebox}
+  Penghitung bersifat hanya-baca. \state{MSG} menghitung entri di log pesan,
+  \state{ALARM} menghitung peringatan dan kesalahan di dalamnya. Keduanya bukan
+  tombol.
+\end{notebox}
+
+\section{Bilah bawah}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/crops/bottombar.png}
+  \caption{Bilah bawah: status mesin di kiri dalam aliran, kelompok keselamatan
+           dan override hanya-baca di kanan.}
+  \label{fig:bottombar}
+\end{figure}
+
+Bidang muncul hanya bila ada sesuatu untuk dikatakan:
+
+\begin{longtable}{L{4.0cm}L{8.8cm}}
+  \toprule
+  \textbf{Bidang} & \textbf{Arti} \\
+  \midrule
+  \endhead
+  \state{LN 12/340 34\%} & Baris termuat, jumlah baris, dan kemajuan program,
+        sebelum cycle start pertama program. \\
+  \state{34\% CYCLE 0:01:12 / ~0:04:52} & Setelah program dimulai: kemajuan,
+        waktu siklus yang sudah berjalan, dan total perkiraan. Perkiraan mengikuti
+        override dan apa yang dipelajari jalannya program terhadap rencana. \\
+  \state{LIMIT X} & Sakelar batas tertahan. Gerakan diblokir dan sumbunya disebut. \\
+  \state{TC T7 PENDING} & Ganti pahat manual menunggu konfirmasi. \\
+  \state{DTG Z +1.234} & Jarak yang masih harus ditempuh pada sumbu yang bergerak.
+        Bidang ini memberi jalan kepada jam program saat program termuat, dan
+        kepada baris koordinat di halaman Program. \\
+  \state{E-STOP ACTIVE} / \state{E-STOP OK} / \state{E-STOP ?} & Status henti
+        darurat, atau tanda tanya saat data basi. Pada mesin yang rantai
+        hentinya diberi daya dari kabinet, profil dengan
+        \texttt{[ui] estop\_unknown\_when\_cabinet\_off} membuat sakelar mati
+        terbaca \state{?} alih-alih menyalahkan tombol jamur yang sudah dilepas. \\
+  \state{MACHINE ON} / \state{MACHINE OFF} & Daya mesin. \state{MACHINE OFF}
+        berkedip: itu kesalahan, bukan idle normal. \\
+  \state{PROBE READY} / \state{PROBE TRIPPED} / \state{PROBE ?} & Masukan probe
+        terpasang. Bidang hanya digambar selama pahat probe berada di spindel. \\
+  \state{PROTECT ON} & Sakelar program protect panel aktif. \\
+  \state{OVR F100 R100 S100} & Override feed, rapid, dan spindel. \\
+  \state{LIMITS OVERRIDE ON} & Berkedip. Pemulihan sakelar batas telah
+        mengaktifkan override. \\
+  \state{AUTO} & Mode panel, diulang di sini untuk pandangan sekilas. \\
+  \bottomrule
+\end{longtable}
+
+Pada halaman Program, aliran kiri juga membawa baris koordinat penuh: posisi
+kerja setiap sumbu, lalu sumbu yang sama dengan jarak yang masih harus
+ditempuh. Bilah tidak membawa tombol. Bilah adalah satu baris yang tetap terlihat
+saat program berjalan, sehingga setiap tindakan di sana adalah tindakan yang
+tidak dimaksudkan operator.
+
+\section{Spanduk}
+
+Spanduk berada di bawah bilah atas dan tidak dapat ditutup dengan berpindah
+halaman. Masing-masing adalah status yang tidak boleh disembunyikan:
+
+\begin{itemize}
+  \item \state{EMERGENCY STOP ACTIVE — MOTION AND MACHINE ACTIONS BLOCKED}
+  \item \state{LIMIT SWITCH — X- — MOTION DISABLED.} dengan tindakan
+        \sbtn{RECOVER (Ctrl+I)}
+  \item \state{LIMITS OVERRIDE ACTIVE — LIMIT SWITCHES ARE IGNORED}
+  \item \state{PANEL OFFLINE — MACHINE ACTIONS BLOCKED}
+  \item \state{PANEL MODE INVALID — FAILS CLOSED}
+  \item \state{PROBE TRIPPED — …} dengan tindakan \sbtn{RESET (ESC)}
+  \item \state{PROTECT ON — EDITING LOCKED.} pada halaman yang melakukan
+        penulisan
+  \item \state{PROGRAM OUTSIDE MACHINE LIMITS AT LINE n (…) — CYCLE START IS
+        BLOCKED}
+  \item \state{MACHINE CHECK REFUSED: … — CYCLE START IS BLOCKED} bila penolakan
+        interpreter tidak menyebut baris milik editor
+  \item \state{CYCLE START REFUSED — <reason>} setelah tekanan yang ditolak
+        gerbang
+  \item peringatan perubahan eksternal di Program saat berkas di disk berubah di
+        bawah buffer
+\end{itemize}
+
+\section{Pesan}
+
+Controller adalah satu-satunya yang dapat mengatakan mengapa program berhenti.
+Kesalahan operatornya tiba pada antrean kesalahan controller dan menjadi alarm:
+baris di daftar pesan, entri di dialog pesan, penghitung di bilah atas, dan toast
+merah.
+
+\begin{itemize}
+  \item Strip satu baris di atas bilah bawah menampilkan entri terbaru, terbaru
+        lebih dulu. Strip menghilang saat controller tidak mengatakan apa pun.
+  \item \keycap{M} membuka setiap pesan, layar penuh: waktu, tingkat keparahan,
+        sumber, kode, dan teks. \keycap{PgUp}/\keycap{PgDn} menggulir,
+        \keycap{Enter} dan \keycap{Esc} menutup.
+  \item Catatan status bertahan lima detik; kesalahan bertahan dua belas detik,
+        karena operator masih membaca konsol saat pesan muncul.
+  \item Teks identik dalam ledakan satu detik menjadi satu entri. Pengulangan
+        setelah jendela itu adalah operator yang mencoba lagi dan dilaporkan
+        lagi.
+\end{itemize}
+
+\begin{tipbox}
+  Saat sesuatu berperilaku tak terduga, tekan \keycap{M} sebelum menyentuh apa
+  pun. Kesalahan controller terakhir biasanya menyebut blok, sumbu, atau
+  referensi homing yang hilang.
+\end{tipbox}
+
+\section{Halaman}
+
+\begin{longtable}{L{3.0cm}L{4.6cm}L{5.2cm}}
+  \toprule
+  \textbf{Halaman} & \textbf{Dibuka oleh} & \textbf{Isi} \\
+  \midrule
+  \endhead
+  Machine & \keycap{F5}, atau AUTO & Bacaan, jalur pahat, kartu program, feed dan
+        spindel, servo load atau CUT dan TLO; panel MDI dalam mode MDI. \\
+  MAIN (COORDS) & \keycap{F5} lagi, atau \pbtn{MAIN} pada MAIN di AUTO/MDI atau
+        di halaman Manual & Matriks koordinat: koordinat kerja, koordinat mesin,
+        jarak yang masih harus ditempuh, dan offset pahat. \\
+  Program & \keycap{F6}, atau EDIT & Editor G-code dan jalur pahat dalam SPLIT
+        atau CODE. \\
+  Files & \keycap{F6} lagi, atau \chordtwo{Ctrl}{O} & Media USB dan direktori
+        program. \\
+  Tools & \keycap{F7} & Tabel pahat, ganti pahat, panjang pahat, sinkronisasi
+        Loobric opsional. \\
+  Offsets & \keycap{F8} & Offset kerja dan pratinjaunya. \\
+  Touch probe & \keycap{F8} lagi & Kategori probing, parameter, hasil. \\
+  Manual & JOG, INC, MPG & Jalur pahat langsung dan koordinat; panel yang
+        melakukan jog. \\
+  Homing & HOME, PROG.HOME & Status homing per sumbu dan posisi mesin; panel yang
+        melakukan homing. \\
+  Diagnostics & \chordtwo{Ctrl}{D} & Kesehatan, log, detail HAL dan NML, serta tab
+        turret opsional. \\
+  G-code help & \chordtwo{Ctrl}{H} & Referensi G-code offline. \\
+  \bottomrule
+\end{longtable}
+
+Halaman manual dan halaman homing bersifat \emph{dikendalikan mode}: pemilih
+panel membukanya dan meninggalkan posisi pemilih menutupnya lagi. Keduanya bukan
+baris navigasi.
+
+Halaman Machine memiliki dua sisi. Menekan \keycap{F5} lagi -- atau
+\pbtn{MAIN} -- pada MAIN di AUTO atau MDI menukar bacaan sumbu dan jalur pahat
+dengan matriks koordinat; halaman Manual menjawab tekanan yang sama di JOG, INC,
+dan MPG (bab~\ref{ch:modes}). Pilihan disimpan sebagai preferensi, sehingga
+pemulaian berikutnya membuka sisi yang ditinggalkan operator, dan EDIT serta
+HOME mempertahankan satu arti tombolnya.
+
+\shot{img/ui/matrix.png}{Sisi kedua MAIN: koordinat kerja, koordinat mesin, jarak
+yang masih harus ditempuh, dan offset pahat sebagai satu matriks, dengan kartu
+program di sebelahnya. Kartu WORK COORDINATES menerima suntingan di tempat dari
+halaman OFFSETS dalam mode manual.}{fig:matrix}
+
+Halaman Diagnostics memiliki strip tabnya sendiri: \state{OVERVIEW},
+\state{LOGS}, \state{HAL / NML}, dan, pada profil dengan ATC atau turret serta
+pengaturan tab turret, \state{TURRET / LIVE TOOL}. \chordtwo{Ctrl}{D} saat
+halaman sudah di depan berpindah ke tab berikutnya, begitu juga mengklik baris
+\textsf{DIAG} lagi; \keycap{PgUp}/\keycap{PgDn} menelusuri daftar yang sama.
+
+\section{Bantuan G-code}
+
+\shot{img/ui/help.png}{Bantuan G-code: tabel referensi cepat dengan sebuah kode
+dipilih, dan parameternya di kolom yang digunakan referensi.}{fig:help}
+
+\keycap{Ctrl}+\keycap{H} membuka referensi G-code LinuxCNC offline: satu tabel
+yang dikelompokkan menurut motion, siklus canned, M-code, O-word, dan kode lain,
+dengan parameter, deskripsi, dan arti setiap kode.
+
+\begin{itemize}
+  \item \keycap{/} atau \keycap{Ctrl}+\keycap{F} memfokuskan pencarian.
+        Pencocokan mengabaikan spasi dan koma, sehingga \texttt{g2g3} menemukan
+        \texttt{G2, G3}.
+  \item \keycap{Enter} membuka entri lengkap dalam dialog hampir layar penuh:
+        deskripsi, tabel parameter, dan catatan. Panah dan tombol halaman
+        menggulirnya.
+  \item \keycap{Backspace} kembali melalui tautan yang Anda ikuti; \keycap{Esc}
+        menutup entri, atau membersihkan pencarian saat tidak ada entri terbuka.
+  \item Dialog memiliki blok peringatan, catatan, tip, dan kehati-hatian sendiri,
+        sehingga peringatan tidak terbaca seperti catatan kaki.
+\end{itemize}
+
+Referensi disertakan bersama program. Referensi bekerja tanpa jaringan dan tetap
+terbaca saat program berjalan.
+
+\section{Hal yang tidak akan ditampilkan layar}
+
+Tidak ada jog di layar, tidak ada cycle start, tidak ada feed-hold, tidak ada
+penggeser override, tidak ada tombol spindel, dan tidak ada henti darurat
+perangkat lunak. Jika sebuah halaman tampak menawarkan salah satunya, itu adalah
+bacaan:
+
+\begin{itemize}
+  \item Kata \state{RUNNING} / \state{PAUSED} / \state{STOP} di halaman Machine
+        adalah baris status kartu program, bukan tombol stop.
+  \item Bilah kemajuan tidak memiliki target klik.
+  \item Kartu DRO mencetak nilai. Bidang penyuntingan yang menerima angka adalah
+        halaman Tool dan Offset, kartu parameter probe, dan kartu WORK
+        COORDINATES matriks MAIN dalam mode manual -- yang menulis sistem kerja
+        aktif, persis seperti halaman Offsets.
+\end{itemize}

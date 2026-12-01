@@ -6,6 +6,13 @@ resets or acknowledges. It exists to answer three questions -- is the controller
 did it say, and what is the machine actually doing -- and to let you read the answer without a
 terminal.
 
+The tab strip has \state{OVERVIEW}, \state{LOGS}, \state{HAL / NML} and, on a profile
+with an ATC or turret and the turret-tab setting, \state{TURRET / LIVE TOOL} (station,
+clamp and index state, live-tool drive, RPM and direction, C-axis). \chordtwo{Ctrl}{D}
+while the page is already in front moves to the next visible tab, and so does clicking the
+\textsf{DIAG} row again; \keycap{PgUp}/\keycap{PgDn} step the same list. A profile
+without the turret tab simply skips it.
+
 \shot{img/ui/diagnostics.png}{Diagnostics, OVERVIEW tab: four health cards, the panel link
 strip, and the active alarms and messages.}{fig:diagnostics}
 
@@ -108,16 +115,23 @@ message but the screen is gone.
         to a definite position. LiNC refuses mode-dependent actions until it is valid. \\
   \state{MACHINE OFF} blinks & Machine power is off & Press \pbtn{ON}. The blink marks a fault,
         not an idle machine. \\
-  \state{NOT HOMED} & No reference & Home the axes. Programs and MDI refuse to run. \\
-  \state{LIMIT X} & An axis is on a limit switch & Jog off the switch; use
-        \chordthree{Ctrl}{Shift}{O} if the switch blocks the jog, then switch the
-        override off. \\
+  \state{LIMIT X} & An axis is on a hard limit switch & \chordtwo{Ctrl}{I}, or \keycap{O} on the
+        Manual page, and use the recovery dialog (section~\ref{sec:limitrecovery}). The panel's
+        jog keys are refused while the switch is held. \\
   \state{PROTECT ON} & The key switch is on & Turn it off. Writing, importing and applying are
         blocked while it is on. \\
-  \state{TC T7 PENDING} & A manual tool change is waiting & Install the tool and confirm the
-        prompt. \\
   Save refused & Not in EDIT, program running, or protect on & The unsaved-changes dialog names
         the blocking condition. \\
+  \state{TC T7 PENDING} & A manual tool change is waiting & Install the tool and confirm the
+        prompt. \\
+  \state{CYCLE START REFUSED — …} & The run gate turned the press down & Fix what the reason
+        names. The same answer is in the top bar as \state{PROG OK}; hover it for the first
+        blocking condition. \\
+  \state{PROG OK} reads \state{NOT OK} & The loaded program is not the one the gate can
+        start & Check for unsaved changes, a marked fault, the controller's own refusal,
+        a check still running, or a different file at the controller than on screen. \\
+  \state{MACHINE CHECK REFUSED} & The controller's interpreter refused the program & The
+        message names the block it echoed. Fix it; the load is not sent. \\
   \state{NETWORK BUSY} & The external link is up while a program is loaded & Wait for the
         interlock to settle, or unload with \chordtwo{Ctrl}{U} if you are finished. \\
   \state{NET} stays \state{UP} with a program loaded & The interlock is disabled or set to

@@ -1,0 +1,222 @@
+\chapter{Panel Operator}
+\label{ch:panel}
+
+Panel operator adalah permukaan kontrol mesin. Setiap tindakan yang menggerakkan
+mesin, mengubah spindel, atau mengubah override dimulai di sini. LiNC membaca
+panel dan menunjukkan apa yang dilakukannya; LiNC tidak pernah mengirim perintah
+tersebut.
+
+Panel berjalan sebagai prosesnya sendiri (\texttt{linc-panel}) dan memiliki
+tautan panel. Panel memublikasikan kumpulan sinyal tombol, lampu, tampilan, dan
+override yang tetap ke HAL controller, dengan nama \halpin{cnc\_panel.*}.
+Antarmuka membaca sinyal yang sama. Jadi crash antarmuka tidak menghilangkan
+panel, dan antarmuka tidak pernah membuka port panel.
+
+\begin{notebox}
+  Antarmuka tidak dapat menulis pin \halpin{cnc\_panel.*}. Antarmuka hanya
+  menulis delapan keluarannya sendiri, dan \halpin{net-safe},
+  \halpin{linc.machine-off}, serta \halpin{linc.program-ok} adalah yang mencapai
+  logika mesin.
+\end{notebox}
+
+\shot{img/ui/panel.png}{Panel operator simulasi, sisi mill. Panel fisik membawa
+kelompok yang sama; pembuat mesin menentukan legenda persis tombol fungsi
+mesin.}{fig:panel}
+
+\section{Daya dan henti darurat}
+
+Kelompok daya dan henti darurat dijelaskan di bab~\ref{ch:power}. Panel adalah
+tempat keduanya ditekan; layar hanya melaporkannya.
+
+\section{Pemilih mode}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.44\textwidth]{img/crops/mode.png}
+  \caption{Pemilih \textbf{MODE}. Delapan posisi tetapnya dibaca sebagai sinyal
+           one-hot: tepat satu posisi harus aktif.}
+  \label{fig:mode}
+\end{figure}
+
+Pemilih dibaca sebagai posisi tetap, bukan pulsa. Nol atau beberapa posisi aktif
+adalah kesalahan: LiNC menampilkan \state{PANEL MODE INVALID} dan menolak
+tindakan yang bergantung pada mode.
+
+\begin{longtable}{L{2.5cm}L{4.6cm}L{5.9cm}}
+  \toprule
+  \textbf{Posisi} & \textbf{Panel / controller} & \textbf{Apa yang dilakukan LiNC} \\
+  \midrule
+  \endhead
+  EDIT & Mode manual, penyuntingan diizinkan & Membuka Program dalam tata letak
+         \sbtn{CODE} dan memfokuskan editor. Program termuat hanya disimpan di
+         sini; program yang disiapkan memiliki gerbangnya sendiri
+         (bab~\ref{ch:running}). \\
+  AUTO & Mode otomatis & Membawa halaman Machine ke depan. Cycle start kemudian
+         milik panel. \\
+  MDI  & Manual data input & Membuka halaman Machine dengan panel MDI menggantikan
+         kartu program. \keycap{Enter} mengirim blok. \\
+  JOG  & Mode manual, jog kontinu & Membuka halaman Manual: jalur pahat langsung,
+         koordinat, konteks jog. \\
+  INC  & Mode manual, jog bertahap & Halaman yang sama, dengan baris increment.
+         Langkah berasal dari INI mesin. \\
+  MPG  & Mode manual, handwheel & Halaman yang sama; handwheel memilih langkahnya
+         sendiri. \\
+  HOME & Mode manual, homing & Membuka halaman Homing dengan posisi mesin dan
+         status homing setiap sumbu. \\
+  PROG.HOME & Mode manual, titik nol program & Membuka halaman Homing berjudul
+         \state{PROGRAM ZERO}. Tombol sumbu mengirim blok titik nol program,
+         bukan jog. \\
+  \bottomrule
+\end{longtable}
+
+\begin{notebox}
+  Pemilih adalah otoritas untuk apa yang dilakukan tombol panel. Perubahan
+  halaman oleh LiNC hanyalah salinan kenyamanan dari status itu; bila keduanya
+  berbeda, panel yang menang. Bilah atas menampilkan \state{PANEL} dan
+  \state{TASK} secara terpisah, sehingga perbedaan terlihat.
+\end{notebox}
+
+\section{Kenop override}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.86\textwidth]{img/crops/overrides.png}
+  \caption{Override feedrate, rapid, dan spindel. Persentase di bawah setiap kenop
+           adalah nilai saat ini; antarmuka mengulang ketiganya di bilah bawah.}
+  \label{fig:overrides}
+\end{figure}
+
+Ketiga kenop adalah nilai analog tetap yang diambil sampelnya oleh layanan
+panel. LiNC menampilkannya sebagai \state{OVR F100 R100 S100} di bilah bawah, dan
+halaman Machine menggunakan persentase feed dan spindel pada kartu
+\sbtn{FEED / SPINDLE}.
+
+\begin{itemize}
+  \item \textbf{Override feedrate} menskalakan feed yang diprogram. Pada panel
+        yang dikirim, rentangnya 0 sampai 150\,\%.
+  \item \textbf{Override rapid} menskalakan gerakan rapid. \texttt{F0}
+        menghentikan rapid.
+  \item \textbf{Override spindel} menskalakan kecepatan spindel yang
+        diperintahkan. Ini tidak mengubah kecepatan sebenarnya yang
+        ditampilkan, yang berasal dari umpan balik.
+\end{itemize}
+
+\begin{cautionbox}
+  Override feed 0\,\% terlihat seperti mesin yang tidak mau bergerak. Periksa
+  kenop sebelum mendiagnosis kesalahan: bilah bawah selalu menampilkannya.
+\end{cautionbox}
+
+\section{Tombol siklus dan tombol sumbu}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.77\textwidth]{img/crops/lamps.png}
+  \caption{Kiri: \textbf{CYCLE START} (menyala putih) dan \textbf{CYCLE STOP}.
+           Tengah: lampu sumbu. Kanan: lampu alarm.}
+  \label{fig:cyclekeys}
+\end{figure}
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.1cm, style=nextline]
+  \item[\pbtn{CYCLE START}] Memulai atau melanjutkan program termuat. Tombol ini
+        milik panel, tetapi LiNC membaca tekanannya, memeriksa gerbang jalan, dan
+        mengirim jalan ke controller. Tekanan yang ditolak gerbang tidak mengirim
+        apa pun dan memunculkan \state{CYCLE START REFUSED — <reason>}. Bilah
+        atas menunjukkan jawaban yang sama sebagai \state{PROG OK}.
+  \item[\pbtn{CYCLE STOP}] Menghentikan program dan menghentikan gerakan. Yang
+        ini tetap tindakan panel: antarmuka tidak melihat atau meneruskannya.
+  \item[Tombol sumbu] Jog di JOG dan INC, homing di HOME, dan mengirim blok titik
+        nol program di PROG.HOME, semuanya menurut pemilih mode dan pengkabelan
+        HAL mesin.
+  \item[\pbtn{RAPID}] Dengan tombol sumbu, jog pada laju rapid; di HOME memulai
+        homing semua sumbu; di PROG.HOME mengirim blok titik nol program semua
+        sumbu.
+\end{description}
+
+Lampu sumbu menyala untuk sumbu yang dilaporkan controller. Salib jog membawa
+satu LED arah per sumbu: di HOME dan PROG.HOME seluruh salib dan \pbtn{RAPID}
+menyala, karena di sana tombol panah memilih sumbu; di AUTO lampu mengikuti arah
+yang diperintahkan program, sehingga panel menunjukkan ke arah mana mesin
+bergerak. Lampu alarm melaporkan kondisi mesin (machine ready, run, dan set
+alarm mesin sendiri). \state{READY} mengikuti daya mesin dan program yang idle
+atau dijeda.
+
+\section{Tampilan}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.95\textwidth]{img/crops/displays.png}
+  \caption{Tampilan pahat dan tampilan status dua digit. Di sini tampilan status
+           menunjukkan \texttt{54}, sistem koordinat kerja yang aktif.}
+  \label{fig:displays}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{MAG TOOL} adalah pahat di spindel menurut laporan controller.
+  \item \textbf{SPD TOOL} adalah pahat yang disiapkan, pada mesin yang memiliki
+        changer.
+  \item \textbf{STATUS} menunjukkan sistem koordinat kerja aktif, \texttt{54}
+        sampai \texttt{59}. Menampilkan \texttt{-{}-} bila nilainya tidak
+        diketahui, basi, atau di luar sistem tersebut, dan tidak pernah menebak.
+\end{itemize}
+
+Antarmuka menulis \halpin{linc.status-display} dan HAL post-GUI mesin
+memetakannya ke tampilan. Ini salah satu dari delapan keluaran yang
+dideklarasikan.
+
+\section{Tombol fungsi mesin}
+
+Matriks tombol membawa fungsi mesin: spindel maju, stop, mundur, dan orient;
+cairan pendingin; air blow; chuck; lube; chip conveyor; lampu kerja; pintu
+aman; tool changer dan tombol pot; serta empat tombol bebas \pbtn{K1} sampai
+\pbtn{K4}. Setiap tombol adalah tombol HAL; konfigurasi mesin menentukan apa yang
+diaktifkannya.
+
+\begin{notebox}
+  Hanya tombol yang dikabelkan mesin yang melakukan sesuatu. Tombol tanpa net di
+  HAL mesin tidak berfungsi, dan panel simulasi menampilkan tombol yang tidak
+  dikabelkan profilnya dalam keadaan redup. Tidak ada yang di layar yang
+  menduplikasi fungsi-fungsi ini.
+\end{notebox}
+
+\section{Panel simulasi}
+
+Panel simulasi adalah jendela yang berbicara protokol yang sama dengan panel
+fisik. Panel ini digunakan untuk simulator, pelatihan, dan mesin yang tidak
+memiliki kabinet panel.
+
+\begin{itemize}
+  \item Panel menggambar sisi yang dipilih profil: mill atau bubut, dengan
+        tombol, lampu, dan tampilan sisi tersebut.
+  \item Panel memublikasikan sinyal \halpin{cnc\_panel.*} yang sama dengan driver
+        asli, sehingga antarmuka dan HAL tidak dapat membedakannya.
+  \item Panel mulai dalam keadaan aman: henti darurat terkunci, daya mati.
+  \item Panel dapat dijalankan di monitor kedua jika Anda menempatkannya di
+        sana. Tanpa panel fisik, layar sentuh atau tetikus dapat
+        mengoperasikannya; itu menjadikan pointer sebagai pengganti perangkat
+        keras panel, bukan seperangkat kontrol mesin kedua.
+\end{itemize}
+
+Jendela panel juga menjawab papan ketik, sehingga dapat digunakan tanpa pointer:
+
+\begin{center}
+\begin{tabular}{ll}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \keycap{P} & Daya hidup (juga melepaskan henti darurat) \\
+  \keycap{O} & Daya mati \\
+  \keycap{E} & Tekan / lepas henti darurat \\
+  \keycap{R} & Rapid (tahan) \\
+  \keycap{C} & Cycle start \\
+  \keycap{S} & Cycle stop \\
+  \keycap{1} \dots \keycap{8} & Pemilih mode: EDIT, AUTO, MDI, JOG, INC, MPG, HOME, PROG.HOME \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{tipbox}
+  Dalam demonstrasi di satu komputer, letakkan jendela panel di monitor kedua dan
+  berikan antarmuka monitor pertama. Tombol \keycap{F5} sampai \keycap{F8}
+  antarmuka dan tombol angka panel bekerja pada jendela yang berbeda, jadi fokus
+  harus berada di tempat tombol itu ditujukan.
+\end{tipbox}

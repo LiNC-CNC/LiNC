@@ -20,7 +20,7 @@ The main layer holds what a program is typed from:
   \item \texttt{ENT} to commit, \texttt{BkSp} to delete, \texttt{Space};
   \item the punctuation a program needs: \texttt{. - / ;} and their shifted forms;
   \item the page and cursor keys, and \texttt{Shift} and \texttt{Ctrl};
-  \item the five machine keys \pbtn{MAIN}, \pbtn{FILE}, \pbtn{OFFS}, \pbtn{TOOL}, \pbtn{WIN}
+  \item the six machine keys \pbtn{MAIN}, \pbtn{FILE}, \pbtn{OFFS}, \pbtn{TOOL}, \pbtn{WIN}
         and \pbtn{ESC}.
 \end{itemize}
 
@@ -41,7 +41,8 @@ layer. They are the blue legends, reached with \keycap{Shift} or a double tap.
   \midrule
   \endhead
   \textsf{MACHINE} & \keycap{F5} & The Machine page, or in EDIT/JOG/INC/MPG/HOME the page
-        that belongs to the panel mode. \\
+        that belongs to the panel mode. On MAIN in AUTO or MDI, and on the Manual page,
+        pressing it again walks the default dashboard and the coordinate matrix. \\
   \textsf{PROGRAM} & \keycap{F6} & The Program page. Pressing it again opens the Files
         browser; pressing it in Files brings the program back. \\
   \textsf{TOOLS} & \keycap{F7} & The tool table. \\
@@ -90,12 +91,15 @@ A text field that holds the keyboard keeps the page keys for itself: inside the 
   \chordtwo{Ctrl}{Q} & Quit. Refused while a program runs or an axis moves. \\
   \chordtwo{Ctrl}{O} & Open the Files browser, from any page except Program, where
         \keycap{F6} does it. \\
-  \chordtwo{Ctrl}{S} & Save the editor buffer. \\
-  \chordtwo{Ctrl}{Z} / \chordtwo{Ctrl}{Y} & Undo / redo in the editor. \\
-  \chordtwo{Ctrl}{F} & Search the G-code help (Help page only). \\
-  \chordthree{Ctrl}{Shift}{O} & Toggle the limit-switch override. \\
+  \chordtwo{Ctrl}{I} & Limit-switch recovery: open the dialog for a tripped hard limit. \\
   \bottomrule
 \end{longtable}
+
+The chords below this point belong to a page. \chordtwo{Ctrl}{S}, \chordtwo{Ctrl}{Z} and
+\chordtwo{Ctrl}{Y} are the editor's on Program and the MDI pane's on MAIN; on the Manual page
+\chordtwo{Ctrl}{S} sets the spindle speed. \chordtwo{Ctrl}{PageUp} and
+\chordtwo{Ctrl}{PageDown} walk faults on Program and trim the spindle speed on Manual. The
+shortcut pane always names the meaning that applies to the page in front.
 
 \begin{cautionbox}
   \chordtwo{Ctrl}{Q} ends the session. It is refused while the machine is busy on
@@ -119,6 +123,8 @@ one page works on the next.
   \chordtwo{Ctrl}{B} & Cycle the bounds: program dimensions, machine envelope, program
         box, off. \\
   \chordtwo{Ctrl}{M} & REMAINING: show only what is still to run. \\
+  \chordtwo{Ctrl}{J} & Lathe only: mirror the XZ picture about the Z centreline. \\
+  \chordtwo{Ctrl}{E} & Lathe only: read X as a diameter or as a radius. \\
   \keycap{Ctrl}+arrows & Pan the view. \\
   \chordtwo{Ctrl}{+} / \chordtwo{Ctrl}{-} & Zoom in / out. \\
   \bottomrule
@@ -138,6 +144,12 @@ and \chordtwo{Ctrl}{0} cover the two commands that matter most.
   \chordtwo{Ctrl}{R} & RUN FROM LINE: start the loaded program at the selected line. \\
   \chordtwo{Ctrl}{G} & GO TO LINE: ask for a line number and move the view there. \\
   \chordtwo{Ctrl}{U} & UNLOAD: close the program and release the network interlock. \\
+  \chordtwo{Ctrl}{W} & CLOSE PREP: close the prepared program. \\
+  \chordtwo{Ctrl}{N} & LOAD PREP: write the prepared buffer and open it as the loaded
+        program. \\
+  \chordtwo{Ctrl}{PageDown} / \chordtwo{Ctrl}{PageUp} & Next / previous marked fault. \\
+  \chordtwo{Ctrl}{S} & Save the document in front. \\
+  \chordtwo{Ctrl}{Z} / \chordtwo{Ctrl}{Y} & Undo / redo. \\
   \keycap{F10} & Toggle the Program layout: SPLIT and CODE. \\
   \chordtwo{Ctrl}{\textuparrow} / \chordtwo{Ctrl}{\textdownarrow} & Move the selected line up or down in
         the editor. \\
@@ -148,6 +160,7 @@ and \chordtwo{Ctrl}{0} cover the two commands that matter most.
   \chordtwo{Ctrl}{K} & Delete the current line in the editor. \\
   \chordtwo{Ctrl}{D} & Duplicate the current line in the editor. It shadows the
         Diagnostics key while the editor has the keyboard. \\
+  \chordtwo{Ctrl}{F} & Search the G-code help, on the Help page. \\
   \bottomrule
 \end{longtable}
 
@@ -160,13 +173,24 @@ and \chordtwo{Ctrl}{0} cover the two commands that matter most.
 \section{Reading the shortcut pane}
 
 The pane under the navigation column lists the page's own keys in groups: \state{VIEW},
-\state{PROGRAM}, \state{BROWSE}, \state{FILE}, \state{MEDIA}, \state{LOG VIEW},
-\state{PROBE KEYS} and so on. Each line is a key or chord on the left and the action it
-performs on the right. The list changes with the page and with the state: while the MDI pane
-is up it lists the MDI keys instead of the program keys, and while the editor holds the
-keyboard it lists the line-move chords.
+\state{PROGRAM}, \state{PROGRAM CONTROL}, \state{ERRORS}, \state{DRO}, \state{SPINDLE},
+\state{MANUAL}, \state{BROWSE}, \state{FILE}, \state{MEDIA}, \state{MDI},
+\state{LOG VIEW}, \state{LOG LIST}, \state{LOG FILTER}, \state{HAL BROWSER},
+\state{PROBE KEYS}, \state{RESULT KEYS}, \state{CALIBRATION KEYS}, \state{PROBE HELP}
+and so on. Each line is a key or chord on the left and the action it performs on the
+right. The list changes with the page and with the state: while the MDI pane is up it
+lists the MDI keys instead of the program keys, and while the editor holds the keyboard
+it lists the line-move chords.
 
-When the pane shows nothing, the page has no page-local keys. The global keys above still
+A row that names one command is also a click target: clicking it runs the same command
+the key runs. Rows that name a gesture the pointer cannot perform -- PAN, ZOOM, the arrow
+keys, a multi-key filter -- stay labels. The click leaves whichever text field held the
+keyboard, so a click on \sbtn{SAVE} is the operator's command and not a keystroke into a
+field.
+
+When the pane shows nothing, the page has no page-local keys. The homing pages are the
+main example: HOME and PROG.HOME are driven by the panel, and the page itself is a
+readout, so it advertises the view keys and nothing else. The global keys above still
 work.
 
 \section{Dialogs}

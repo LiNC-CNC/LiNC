@@ -13,7 +13,8 @@ in front. The interface never changes the panel's mode and never jogs: it follow
 
 \begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=2.6cm, style=nextline]
   \item[EDIT] Selects the Program page in the \sbtn{CODE} layout with the editor focused and
-        editable. Saving is only possible here.
+        editable. The loaded program saves only here. A prepared program is not the
+        controller's, and saves under its own gate.
   \item[AUTO] Brings the Machine page forward. Cycle start is the panel's key; the interface
         shows the line, the progress and the toolpath.
   \item[MDI] Opens the Machine page with the MDI pane in place of the program card. See
@@ -33,7 +34,8 @@ save outside EDIT and AUTO can therefore only run the loaded file. The dialog of
         with RAPID), scaled by the feed override. It is a machine setting, not a screen
         setting.
   \item The Manual page shows the live position, the trail and the loaded program path while
-        you jog. It offers no jog buttons.
+        you jog. It offers no jog buttons. In the matrix face the coordinates sit in the
+        matrix, and the toolpath moves to the column beside it.
 \end{itemize}
 
 \section{INC: step jogging}
@@ -43,9 +45,11 @@ Each key press moves exactly one increment. The increments are the machine INI's
 was configured with.
 
 \begin{itemize}
-  \item The increment row appears on the Manual page in INC mode.
-  \item \keycap{1} to \keycap{9} select the step that carries that number. The list's leading
-        \texttt{JOG} entry is continuous jog, which is a mode, and is not offered as a step.
+  \item The increment row appears on the Manual page in INC mode, one card per step.
+  \item \keycap{1} to \keycap{9} select the step that carries that number. The row shows
+        only the steps the INI list actually holds, so a machine with four increments
+        answers to \keycap{1} to \keycap{4} and no further. The list's leading \texttt{JOG}
+        entry is continuous jog, which is a mode, and is not offered as a step.
   \item The selection goes to the controller as \halpin{linc.jog-increment} and is remembered
         across sessions.
 \end{itemize}
@@ -65,26 +69,42 @@ axis selection, the coordinates and the trail.
   MPG its jog input is ignored as well.
 \end{notebox}
 
-\section{Zeroing an axis while setting up}
+\section{Spindle speed while setting up}
 
-In JOG, INC, MPG, HOME and PROG.HOME the Manual and Homing pages accept touch-off keys. They
-write the work offset; they do not move the machine.
+In JOG, INC and MPG the running spindle's programmed speed can be trimmed or set
+from the keyboard. These are the manual family's own keys; AUTO, EDIT and MDI keep
+them for their pages.
 
-\begin{center}
-\begin{tabular}{ll}
-  \toprule
-  \textbf{Key} & \textbf{Action} \\
-  \midrule
-  \keycap{X} / \keycap{Y} / \keycap{Z} & Set the active work coordinate of that axis to zero \\
-  \keycap{A} & Set every axis to zero \\
-  \keycap{O} & Toggle the limit-switch override \\
-  \bottomrule
-\end{tabular}
-\end{center}
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.0cm, style=nextline]
+  \item[\chordtwo{Ctrl}{PageUp}] One step up in the programmed speed, the same action as
+        the controller's own \texttt{+} key. The step is \texttt{[SPINDLE\_0] INCREMENT}
+        -- 100 rpm unless the INI says otherwise -- clamped to the spindle's velocity
+        limits.
+  \item[\chordtwo{Ctrl}{PageDown}] One step down, under the same rule and limits. Reverse
+        reads as a negative speed, so the step moves toward zero without crossing it.
+  \item[\chordtwo{Ctrl}{S}] SET RPM: a numeric entry on the speed in force. \keycap{Enter}
+        sets it, \keycap{Esc} cancels, and a value the machine cannot take keeps the dialog
+        open with the reason.
+\end{description}
 
-The keys are refused when the machine is off, an axis is not homed, the interpreter is busy
-or program protect is on. \keycap{A} means something different on other pages; see
-chapter~\ref{ch:quickref}.
+A step on a stopped spindle is refused, because LinuxCNC skips it at zero speed. The
+numeric entry is not: with the spindle stopped it sets the interpreter's \texttt{S} word,
+which is the value the panel's spindle keys start with, and nothing turns. While the
+spindle runs, the entry changes the speed in force and keeps the direction on screen.
+Neither path is the spindle override.
+
+\section{Zeroing a work axis, and the limit recovery}
+
+In JOG, INC and MPG with the coordinate matrix in front, the keys \keycap{X},
+\keycap{Y} and \keycap{Z} open the matrix's \state{WORK COORDINATES} card for that
+axis. \keycap{Enter} writes the active work system through the same path the Offsets
+page uses; \keycap{Esc} cancels. These write the offset, not the machine, and they are
+the only numeric keys the manual screens own. On the Offsets page \keycap{A} still
+selects the active system.
+
+A tripped hard limit is not cleared with a toggle. \keycap{O} on the Manual page, or
+\chordtwo{Ctrl}{I} on any page, opens the limit-switch recovery dialog described in
+section~\ref{sec:limitrecovery}.
 
 \section{HOME: homing}
 
@@ -97,20 +117,23 @@ chapter~\ref{ch:quickref}.
 \end{figure}
 
 Homing establishes the machine reference. It is required after power-on and after a loss of
-reference. Which key homes which axis is the machine's HAL wiring, and the page documents it.
+reference. Which key homes which axis is the machine's HAL wiring; the mill's mapping is
+listed below.
 
 \begin{enumerate}
   \item Turn the selector to \textbf{HOME}. The Homing page opens.
-  \item Press \pbtn{RAPID} to home all axes, or the axis key of a single axis.
+  \item Press \pbtn{RAPID} to home all axes, or the axis key of a single axis: \pbtn{X+}/
+        \pbtn{X-} homes X, \pbtn{Y+}/\pbtn{Y-} homes Y, \pbtn{Z+}/\pbtn{Z-} homes Z.
   \item Each axis row shows a badge: \state{HOMED}, \state{HOMING}, \state{NOT HOMED},
         \state{UNKNOWN} or \state{NOT CONFIGURED}.
-  \item The bottom bar changes from \state{NOT HOMED} to \state{HOMED} when every axis is
-        home.
+  \item The Homing page reports the machine position and each axis's state. It carries no
+        screen key of its own: the panel's keys do the homing, and the page is a readout.
 \end{enumerate}
 
 The homing order and the search, latch and index settings come from the machine INI and are
-shown on the page. With \texttt{NO\_FORCE\_HOMING = 0}, no program and no MDI block runs
-before the axes are homed.
+not repeated under every axis: the Homing page shows the state each axis is in, not the
+configuration behind it. With \texttt{NO\_FORCE\_HOMING = 0}, no program and no MDI block
+runs before the axes are homed.
 
 \begin{cautionbox}
   Keep a hand near \pbtn{CYCLE STOP} while homing. Check that the table is clear of clamps and
@@ -163,19 +186,30 @@ it:
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{img/ui/manual.png}
-  \caption{The Manual page in JOG mode: toolpath with the loaded program as a muted
-           reference, and the work coordinates.}
+  \caption{The Manual page in JOG mode, dashboard face: toolpath with the loaded program as a
+           muted reference, the work coordinates and the servo load.}
   \label{fig:manual}
 \end{figure}
 
-The Manual page is read-only apart from the increment row and the touch-off keys. It shows:
+The Manual page is read-only apart from the matrix's work-coordinate card, the INC
+step row and the spindle-speed keys. It has two faces, and \keycap{F5} or
+\pbtn{MAIN} walks them. The dashboard face carries the toolpath beside the work
+coordinates; the matrix face carries the coordinate matrix and moves the toolpath to
+the column beside it.
+
+\shot{img/ui/manual-matrix.png}{The Manual page in JOG mode, matrix face: the coordinate
+matrix, the toolpath beside it, and the servo load under the toolpath.}{fig:manual-matrix}
+
+It shows:
 
 \begin{itemize}
   \item the toolpath, with the loaded program drawn as a reference and the live trail in its
         own colour;
-  \item the work coordinates, the machine coordinates and the distance to go for every axis;
+  \item the work coordinates, the machine coordinates and the distance to go for every axis
+        -- in the readout or in the matrix;
   \item the active axis, highlighted from the panel's axis selection. An unknown selection
-        is shown as a dash, never guessed.
+        is shown as a dash, never guessed;
+  \item the servo load under the coordinates in JOG and MPG, or the increment row in INC.
 \end{itemize}
 
 \begin{tipbox}

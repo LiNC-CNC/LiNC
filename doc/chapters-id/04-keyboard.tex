@@ -1,0 +1,355 @@
+\chapter{Papan Ketik dan Navigasi}
+\label{ch:keyboard}
+
+LiNC dibuat untuk papan ketik panel CNC: tombol diberi label sesuai fungsinya di
+mesin, bukan sesuai huruf yang kebetulan dikirim papan ketik PC. Papan ketik PC
+biasa juga berfungsi, dan profil dapat menamai tombol dengan salah satu cara:
+\texttt{[ui] keyboard = "panel"} mencetak legenda panel, \texttt{[ui] keyboard =
+"pc"} menambahkan tombol yang dikirim papan ketik PC.
+
+Setiap tindakan di antarmuka dapat dicapai dari papan ketik. Tidak ada yang
+memerlukan pointer, tidak ada yang memerlukan sentuhan, dan tidak ada yang
+bergantung pada tombol \keycap{Tab}.
+
+\section{Kolom navigasi}
+
+\subsection*{Lapisan utama}
+
+Lapisan utama memuat apa yang digunakan untuk mengetik program:
+
+\begin{itemize}
+  \item huruf alamat \texttt{O N G X Y Z F D H M S T P Q R} dan kesepuluh angka;
+  \item \texttt{ENT} untuk mengirim, \texttt{BkSp} untuk menghapus,
+        \texttt{Space};
+  \item tanda baca yang dibutuhkan program: \texttt{. - / ;} dan bentuk
+        shift-nya;
+  \item tombol halaman dan kursor, serta \texttt{Shift} dan \texttt{Ctrl};
+  \item enam tombol mesin \pbtn{MAIN}, \pbtn{FILE}, \pbtn{OFFS}, \pbtn{TOOL},
+        \pbtn{WIN}, dan \pbtn{ESC}.
+\end{itemize}
+
+Huruf yang jarang muncul di G-code -- \texttt{A B C E I J K L U V W} -- tidak ada
+di lapisan utama. Itu adalah legenda biru, yang dicapai dengan \keycap{Shift}
+atau ketukan ganda.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.24\textwidth]{img/crops/rail.png}
+  \caption{Kolom navigasi dan panel pintasan. Panel pintasan mencantumkan tombol
+           yang bekerja pada halaman yang ada di depan; panel itu pengingat,
+           bukan kumpulan tombol.}
+  \label{fig:rail}
+\end{figure}
+
+\begin{longtable}{L{3.4cm}L{2.4cm}L{7.0cm}}
+  \toprule
+  \textbf{Baris} & \textbf{Tombol} & \textbf{Membuka} \\
+  \midrule
+  \endhead
+  \textsf{MACHINE} & \keycap{F5} & Halaman Machine, atau di EDIT/JOG/INC/MPG/HOME
+        halaman yang sesuai dengan mode panel. Pada MAIN di AUTO atau MDI, dan
+        pada halaman Manual, menekannya lagi berpindah antara dasbor default dan
+        matriks koordinat. \\
+  \textsf{PROGRAM} & \keycap{F6} & Halaman Program. Menekannya lagi membuka
+        peramban Files; menekannya di Files membawa program kembali. \\
+  \textsf{TOOLS} & \keycap{F7} & Tabel pahat. \\
+  \textsf{OFFSETS} & \keycap{F8} & Offset kerja. Ditekan lagi, berpindah ke tab
+        probe, satu tekanan per tab, dan dari tab terakhir kembali ke Offsets. \\
+  \textsf{DIAG} & \chordtwo{Ctrl}{D} & Diagnostik. \\
+  \textsf{G-CODE} & \chordtwo{Ctrl}{H} & Bantuan G-code. \\
+  \bottomrule
+\end{longtable}
+
+Profil dapat menyembunyikan baris atau mengubah urutannya, sehingga mesin dapat
+dikirim tanpa halaman yang tidak digunakannya.
+
+\section{Fokus dan pergerakan}
+
+Kerangka memiliki tiga wilayah fokus: kolom navigasi, halaman, dan tindakan
+halaman. Elemen yang difokuskan selalu memiliki cincin yang terlihat.
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.2cm, style=nextline]
+  \item[Tombol panah] Bergerak di dalam wilayah saat ini: baris, sel tabel, entri
+        daftar, chip.
+  \item[\keycap{Enter}] Mengaktifkan: membuka folder, memuat program, mengirim
+        sel, mengirim blok MDI, menjalankan rutin yang disorot.
+  \item[\keycap{Esc}] Kembali: menutup dialog, keluar dari artikel bantuan,
+        membatalkan suntingan. Di halaman mana pun saat program aktif, tombol
+        ini mereset program.
+  \item[\keycap{Home}] / \keycap{End} Entri pertama dan terakhir daftar. Di
+        dalam bidang teks, tombol ini berpindah ke awal dan akhir baris.
+  \item[\keycap{PgUp}] / \keycap{PgDn} Satu layar penuh di daftar atau program
+        hanya-baca; pada Diagnostik dan tab probe, tab berikutnya.
+\end{description}
+
+Bidang teks yang memegang papan ketik menyimpan tombol halaman untuk dirinya
+sendiri: di dalam editor, \keycap{PgUp} memindahkan kursor, bukan halaman.
+
+\section{Tombol yang bekerja di mana saja}
+
+\begin{longtable}{L{4.7cm}L{8.1cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  \keycap{F5} \dots \keycap{F8} & Navigasi, seperti pada tabel di atas. \\
+  \chordtwo{Ctrl}{D} & Diagnostik. \\
+  \chordtwo{Ctrl}{H} & Bantuan G-code. \\
+  \keycap{M} & Dialog pesan layar penuh. \\
+  \keycap{Esc} & Kembali, batalkan, atau reset program saat ada yang aktif. \\
+  \chordtwo{Ctrl}{Q} & Keluar. Ditolak saat program berjalan atau sumbu bergerak. \\
+  \chordtwo{Ctrl}{O} & Buka peramban Files, dari halaman mana pun kecuali Program,
+        tempat \keycap{F6} melakukannya. \\
+  \chordtwo{Ctrl}{I} & Pemulihan sakelar batas: buka dialog untuk batas keras yang
+        terkena. \\
+  \bottomrule
+\end{longtable}
+
+Akor di bawah titik ini milik halaman tertentu. \chordtwo{Ctrl}{S},
+\chordtwo{Ctrl}{Z}, dan \chordtwo{Ctrl}{Y} adalah milik editor di Program dan
+panel MDI di MAIN; pada halaman Manual \chordtwo{Ctrl}{S} menyetel kecepatan
+spindel. \chordtwo{Ctrl}{PageUp} dan \chordtwo{Ctrl}{PageDown} menelusuri
+kesalahan di Program dan menyesuaikan kecepatan spindel di Manual. Panel
+pintasan selalu menyebut arti yang berlaku untuk halaman di depan.
+
+\begin{cautionbox}
+  \chordtwo{Ctrl}{Q} mengakhiri sesi. Tombol ini ditolak saat mesin sibuk dengan
+  sengaja: prompt keluar di tengah pemotongan adalah dialog yang menghalangi.
+\end{cautionbox}
+
+\section{Tombol untuk jalur pahat}
+
+Setiap halaman yang menggambar jalur pahat menjawab tombol tampilan yang sama,
+sehingga perintah tampilan yang dipelajari di satu halaman berlaku di halaman
+berikutnya.
+
+\begin{longtable}{L{4.7cm}L{8.1cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  \chordtwo{Ctrl}{F10} & Siklus tampilan: ISO, X, Y, Z. Bubut berganti antara ISO
+        dan tampilan XZ-nya. \\
+  \chordtwo{Ctrl}{0} & Sesuaikan gambar ke halaman. \\
+  \chordtwo{Ctrl}{L} & Hapus hanya jejak pahat langsung. \\
+  \chordtwo{Ctrl}{B} & Siklus batas: dimensi program, selubung mesin, kotak
+        program, mati. \\
+  \chordtwo{Ctrl}{M} & REMAINING: tampilkan hanya yang masih harus dijalankan. \\
+  \chordtwo{Ctrl}{J} & Hanya bubut: cerminkan gambar XZ terhadap garis tengah Z. \\
+  \chordtwo{Ctrl}{E} & Hanya bubut: baca X sebagai diameter atau radius. \\
+  \keycap{Ctrl}+panah & Geser tampilan. \\
+  \chordtwo{Ctrl}{+} / \chordtwo{Ctrl}{-} & Perbesar / perkecil. \\
+  \bottomrule
+\end{longtable}
+
+Pointer melakukan hal yang sama: menyeret menggeser, roda memperbesar, seret
+tengah mengorbit dalam 3D, dan klik ganda kembali ke tampilan isometrik default.
+Pada papan ketik, \chordtwo{Ctrl}{F10} dan \chordtwo{Ctrl}{0} mencakup dua
+perintah yang paling penting.
+
+\section{Tombol untuk program dan editor}
+
+\begin{longtable}{L{4.7cm}L{8.1cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  \chordtwo{Ctrl}{R} & RUN FROM LINE: mulai program termuat pada baris yang
+        dipilih. \\
+  \chordtwo{Ctrl}{G} & GO TO LINE: minta nomor baris dan pindahkan tampilan ke
+        sana. \\
+  \chordtwo{Ctrl}{U} & UNLOAD: tutup program dan lepaskan interlok jaringan. \\
+  \chordtwo{Ctrl}{W} & CLOSE PREP: tutup program yang disiapkan. \\
+  \chordtwo{Ctrl}{N} & LOAD PREP: tulis buffer yang disiapkan dan buka sebagai
+        program termuat. \\
+  \chordtwo{Ctrl}{PageDown} / \chordtwo{Ctrl}{PageUp} & Kesalahan berikutnya /
+        sebelumnya yang ditandai. \\
+  \chordtwo{Ctrl}{S} & Simpan dokumen di depan. \\
+  \chordtwo{Ctrl}{Z} / \chordtwo{Ctrl}{Y} & Undo / redo. \\
+  \keycap{F10} & Ganti tata letak Program: SPLIT dan CODE. \\
+  \chordtwo{Ctrl}{\textuparrow} / \chordtwo{Ctrl}{\textdownarrow} & Pindahkan
+        baris yang dipilih ke atas atau ke bawah di editor. \\
+  \chordtwo{Ctrl}{\textleftarrow} / \chordtwo{Ctrl}{\textrightarrow} & Bergerak
+        per kata di editor dan masukan MDI. \\
+  \chordtwo{Ctrl}{A} / \keycap{C} / \keycap{X} / \keycap{V} & Pilih semua,
+        salin, potong, tempel di editor. \\
+  \chordtwo{Ctrl}{K} & Hapus baris saat ini di editor. \\
+  \chordtwo{Ctrl}{D} & Duplikasi baris saat ini di editor. Tombol ini menutupi
+        tombol Diagnostik saat editor memegang papan ketik. \\
+  \chordtwo{Ctrl}{F} & Cari bantuan G-code, pada halaman Help. \\
+  \bottomrule
+\end{longtable}
+
+\begin{notebox}
+  \chordtwo{Ctrl}{R} memiliki tiga arti lokal halaman: jalankan dari baris di
+  Program, jalankan blok yang dipilih di panel MDI, dan segarkan daftar di Files.
+  Panel pintasan selalu menunjukkan arti yang berlaku saat ini.
+\end{notebox}
+
+\section{Membaca panel pintasan}
+
+Panel di bawah kolom navigasi mencantumkan tombol milik halaman dalam kelompok:
+\state{VIEW}, \state{PROGRAM}, \state{PROGRAM CONTROL}, \state{ERRORS},
+\state{DRO}, \state{SPINDLE}, \state{MANUAL}, \state{BROWSE}, \state{FILE},
+\state{MEDIA}, \state{MDI}, \state{LOG VIEW}, \state{LOG LIST},
+\state{LOG FILTER}, \state{HAL BROWSER}, \state{PROBE KEYS},
+\state{RESULT KEYS}, \state{CALIBRATION KEYS}, \state{PROBE HELP}, dan
+sebagainya. Setiap baris adalah tombol atau akor di kiri dan tindakan yang
+dilakukannya di kanan. Daftar berubah mengikuti halaman dan status: saat panel
+MDI muncul, daftar menampilkan tombol MDI alih-alih tombol program, dan saat
+editor memegang papan ketik, daftar menampilkan akor pemindah baris.
+
+Baris yang menyebut satu perintah juga merupakan target klik: mengkliknya
+menjalankan perintah yang sama dengan tombolnya. Baris yang menyebut gestur yang
+tidak dapat dilakukan pointer -- PAN, ZOOM, tombol panah, filter multi-tombol --
+tetap berupa label. Klik meninggalkan bidang teks mana pun yang memegang papan
+ketik, sehingga klik pada \sbtn{SAVE} adalah perintah operator dan bukan ketukan
+tombol ke dalam bidang.
+
+Bila panel tidak menampilkan apa pun, halaman tidak memiliki tombol lokal.
+Halaman homing adalah contoh utamanya: HOME dan PROG.HOME dikendalikan panel,
+dan halaman itu sendiri adalah bacaan, sehingga hanya menampilkan tombol
+tampilan dan tidak yang lain. Tombol global di atas tetap berfungsi.
+
+\section{Dialog}
+
+Dialog memiliki papan ketik selama terbuka. \keycap{Enter} mengonfirmasi,
+\keycap{Esc} membatalkan, tombol panah bergerak di antara tombol atau bidangnya,
+dan tidak ada yang di belakangnya bereaksi terhadap tombol. Dialog pesan bergulir
+dengan \keycap{PgUp}/\keycap{PgDn} dan ditutup dengan \keycap{Enter} atau
+\keycap{Esc}.
+
+Dialog perubahan yang belum disimpan tidak memiliki pilihan ketiga: simpan,
+buang, atau batalkan tindakan yang akan membuang buffer. Menyimpan dinonaktifkan
+bila ada kondisi yang menghalanginya, dan dialog menyebutkan kondisinya.
+
+\clearpage
+\section{Papan ketik CNC}
+\label{sec:cnckeyboard}
+
+Papan ketik mesin adalah papan ketik USB 48 tombol dengan lampu latar RGB per
+tombol. Tata letaknya adalah tata letak pengendali industri: huruf dan angka
+yang digunakan untuk menulis program G-code berada di lapisan utama, dan sisanya
+dicapai dengan \keycap{Shift} atau dengan mengetuk tombol dua kali. Baris bawah
+membawa tombol navigasi, sehingga seluruh antarmuka berada dalam jangkauan satu
+tangan.
+
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}
+    % row 0
+    \kbkey{0}{0}{O}{A}   \kbkey{1}{0}{N}{B}   \kbkey{2}{0}{G}{C}
+    \kbkey{3}{0}{7}{\%}  \kbkey{4}{0}{8}{@}   \kbkey{5}{0}{9}{\#}
+    % row 1
+    \kbkey{0}{1}{X}{U}   \kbkey{1}{1}{Y}{V}   \kbkey{2}{1}{Z}{W}
+    \kbkey{3}{1}{4}{\$}  \kbkey{4}{1}{5}{:}   \kbkey{5}{1}{6}{=}
+    % row 2
+    \kbkey{0}{2}{F}{E}   \kbkey{1}{2}{D}{L}   \kbkey{2}{2}{H}{[}
+    \kbkey{3}{2}{1}{]}   \kbkey{4}{2}{2}{<}   \kbkey{5}{2}{3}{>}
+    % row 3
+    \kbkey{0}{3}{M}{I}   \kbkey{1}{3}{S}{J}   \kbkey{2}{3}{T}{K}
+    \kbkey{3}{3}{.}{,}   \kbkey{4}{3}{0}{\textbackslash} \kbkey{5}{3}{-}{+}
+    % row 4
+    \kbkey{0}{4}{P}{(}   \kbkey{1}{4}{Q}{)}   \kbkey{2}{4}{R}{\&}
+    \kbkey{3}{4}{/}{*}   \kbkey{4}{4}{;}{\_}  \kbkey{5}{4}{ENT}{m1}
+    % row 5
+    \kbkey{0}{5}{PgUp}{} \kbkey{1}{5}{Home}{} \kbkey{2}{5}{\textuparrow}{m\,\textuparrow}
+    \kbkey{3}{5}{End}{}  \kbkey{4}{5}{Space}{} \kbkey{5}{5}{BkSp}{tetris}
+    % row 6
+    \kbkey{0}{6}{PgDn}{} \kbkey{1}{6}{\textleftarrow}{m\,\textleftarrow}
+    \kbkey{2}{6}{\textdownarrow}{m\,\textdownarrow}
+    \kbkey{3}{6}{\textrightarrow}{m\,\textrightarrow}
+    \kbkey{4}{6}{SHIFT}{} \kbkey{5}{6}{Ctrl}{}
+    % row 7
+    \kbkey{0}{7}{MAIN}{F5} \kbkey{1}{7}{FILE}{F6} \kbkey{2}{7}{OFFS}{F8}
+    \kbkey{3}{7}{TOOL}{F7} \kbkey{4}{7}{WIN}{F10} \kbkey{5}{7}{ESC}{}
+  \end{tikzpicture}
+  \caption{Tata letak papan ketik. Tengah: lapisan utama. Legenda biru kecil:
+           lapisan shift dan ketukan ganda (\texttt{m} = tombol tetikus).}
+  \label{fig:keyboard}
+\end{figure}
+
+
+\subsection*{Shift dan ketukan ganda}
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=2.6cm, style=nextline]
+  \item[\keycap{Shift}] Tahan, lalu tekan tombol: legenda biru dikirim. Tombol
+        dua lapis menyala lebih terang biru saat Shift ditahan.
+  \item[Ketukan ganda] Ketuk tombol yang sama dua kali dalam 0,3\,dtk. Karakter
+        pertama dihapus dan legenda biru ditulis sebagai gantinya:
+        \keycap{O}\,\keycap{O} menulis \texttt{A}, \keycap{7}\,\keycap{7}
+        menulis \texttt{\%}, \keycap{F}\,\keycap{F} menulis \texttt{E}.
+\end{description}
+
+Huruf dikirim dalam huruf kecil. Kata G-code tidak peka huruf besar-kecil di
+LinuxCNC, jadi huruf kecil baik-baik saja di MDI dan di editor.
+
+Sebagian kecil legenda sekunder bukan karakter: tombol panah berubah menjadi
+tetikus (\texttt{m\,$\uparrow$} menggerakkan pointer, \texttt{m1} pada
+\pbtn{ENT} mengklik), dan ketukan ganda pada \pbtn{BkSp} memulai permainan kecil
+(bagian~\ref{sec:kbtips}).
+
+\subsection*{Lampu latar}
+
+Tombol yang diam menyala biru redup. Tombol yang ditekan menyala \textbf{putih};
+saat tekanan menghasilkan legenda biru, tombol menyala \textbf{kuning}. Lampu
+latar adalah tampilan status papan ketik: jika tombol tetap kuning setelah
+ditekan, lapisan sekunder telah dikirim.
+
+\subsection*{Tombol mesin}
+
+\begin{longtable}{L{3.4cm}L{2.6cm}L{7.6cm}}
+  \toprule
+  \textbf{Legenda} & \textbf{Mengirim} & \textbf{Membuka} \\
+  \midrule
+  \endhead
+  \pbtn{MAIN} & \keycap{F5} & Halaman Machine, atau di EDIT, JOG, INC, MPG, atau
+        HOME halaman yang sesuai dengan mode panel. Ditekan lagi pada MAIN atau
+        Manual, dasbor atau matriks koordinat. \\
+  \pbtn{FILE} & \keycap{F6} & Program. Ditekan lagi, Files; di Files, kembali ke
+        Program. \\
+  \pbtn{TOOL} & \keycap{F7} & Tools. \\
+  \pbtn{OFFS} & \keycap{F8} & Offsets. Ditekan lagi, tab probe. \\
+  \pbtn{WIN} & \keycap{F10} & SPLIT / CODE pada Program. Dengan \keycap{Ctrl},
+        siklus tampilan jalur pahat. \\
+  \pbtn{ESC} & \keycap{Esc} & Kembali, batalkan, atau reset program saat ada yang
+        aktif. \\
+  \bottomrule
+\end{longtable}
+
+Antarmuka tidak bergantung pada huruf yang tercetak. Antarmuka bergantung pada
+tombol yang dikirim legenda tersebut, itulah sebabnya papan ketik PC biasa juga
+berfungsi: \keycap{F5} sampai \keycap{F8}, \keycap{F10}, dan \keycap{Esc} adalah
+tombol yang sama.
+
+\subsection*{Mengetik di editor}
+
+Papan ketik tidak memiliki \keycap{Tab} dan tidak memiliki \keycap{Delete}.
+Tulis spasi, hapus dengan \keycap{BkSp}, dan gunakan \chordtwo{Ctrl}{A},
+\chordtwo{Ctrl}{C}, \chordtwo{Ctrl}{X}, dan \chordtwo{Ctrl}{V} untuk memilih,
+menyalin, memotong, dan menempel. Penyuntingan berbasis baris -- duplikasi baris,
+hapus baris, pindahkan baris -- ada pada \chordtwo{Ctrl}{D}, \chordtwo{Ctrl}{K},
+dan akor \chordtwo{Ctrl}{panah}, karena semuanya tidak memerlukan pointer.
+
+\subsection*{Kombinasi servis}
+\label{sec:kbtips}
+
+\begin{cautionbox}
+  \keycap{Shift}+\pbtn{MAIN} menempatkan papan ketik ke bootloader firmware-nya,
+  dan \keycap{Shift}+\pbtn{ESC} keluar dari antarmuka pengguna. Keduanya fungsi
+  servis. Jangan menekannya saat machining.
+\end{cautionbox}
+
+\begin{tipbox}
+  Tahan \keycap{Shift}+\pbtn{BkSp} selama tiga detik dan matriks LED memainkan
+  permainan kecil (panah mengemudi, tahan lagi untuk keluar). Bilah kemajuan di
+  baris bawah menunjukkan aktivasi. Paling baik digunakan saat kopi, bukan saat
+  memotong.
+\end{tipbox}
+
+\begin{notebox}
+  Jika sebuah tombol tampak mati, lihat panel pintasan lebih dulu: tombol itu
+  mungkin lokal halaman dan bukan milik halaman di depan. \chordtwo{Ctrl}{D} di
+  dalam editor adalah contoh bagus -- di sana tombol menduplikasi baris, dan di
+  tempat lain mencapai Diagnostik.
+\end{notebox}

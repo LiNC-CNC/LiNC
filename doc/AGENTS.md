@@ -9,6 +9,7 @@ LaTeX (scrbook), built with plain `pdflatex`. Output `manual.pdf`.
 
 ```bash
 make            # pdflatex manual.tex twice
+make id         # pdflatex manual-id.tex twice (Indonesian translation)
 make clean
 ```
 
@@ -17,8 +18,10 @@ Two passes are required: cross references and the table of contents.
 ## Layout
 
 - `manual.tex` — preamble, colours, boxes, keycap macros, cover, chapter list.
+- `manual-id.tex` — the Indonesian translation's root; same preamble, translated cover.
 - `chapters/00-disclaimer.tex` — front-matter safety notice and disclaimer.
 - `chapters/01-introduction.tex` … `chapters/12-quickref.tex` — one chapter per topic.
+- `chapters-id/` — the Indonesian chapter translation, one file per English chapter.
 - `img/ui/*.png` — screenshots at 1600×1000 from the current build.
 - `img/crops/*.png` — crops of the panel and the shell used as figures.
 

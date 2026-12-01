@@ -30,11 +30,11 @@ replacement for the panel keys. It is a replacement for a panel, not a second wa
 drive the machine.
 
 Because the machine controls stay off the screen, the screen is free for machine state.
-The digital readout, the toolpath, the program listing, the modal codes and the servo
-load are visible at the same time, which is what supervising a running job needs.
+The digital readout, the toolpath, the program listing, the modal codes and the load or cut
+meters are visible at the same time, which is what supervising a running job needs.
 
 \shot{img/ui/machine.png}{The Machine page with a program loaded: readout, toolpath,
-program listing, feed and spindle, servo load.}{fig:intro-machine}
+program listing, feed and spindle, the cut's own numbers and the loaded tool's offsets.}{fig:intro-machine}
 
 \section{What makes LiNC different}
 
@@ -52,7 +52,15 @@ program listing, feed and spindle, servo load.}{fig:intro-machine}
         The change and its length compensation are issued for you.
   \item[The editor checks the work] The Program page is a G-code editor with syntax
         highlighting, undo, redo and a live preview. An edit reaches the drawing only
-        after it parses.
+        after it parses. Every block-level fault is marked at once, and the two fault
+        keys walk them.
+  \item[The run gate explains itself] \state{PROG OK} in the top bar says whether the
+        loaded program may start, and the reason when it may not. CYCLE START is a
+        panel key, but LiNC reads the press, asks its own gate and sends the run; a
+        press it refuses sends nothing and says why.
+  \item[The next program can be prepared mid-run] Files reads a second file into a
+        prepared document. It is edited and saved while the machine cuts the loaded
+        one, and handed over with one press when the cycle ends.
   \item[Probing is guided] Categories, illustrated operations, parameters and results,
         using the Probe Basic G-code routines that ship with LiNC.
   \item[Help is on the machine] A searchable G-code reference, offline, readable while a
@@ -68,13 +76,16 @@ These are design rules, not preferences. Each one exists so that the screen and 
 machine cannot disagree.
 
 \begin{itemize}
-  \item It will not jog, home, start the spindle, change coolant or start a cycle.
-        Those are panel actions, wired through the machine's HAL.
-  \item It will not write an arbitrary HAL pin. It writes seven declared outputs, and
+  \item It will not jog, home, start the spindle or change coolant. Those are panel
+        actions, wired through the machine's HAL. Nor does it start a program on its
+        own: CYCLE START is a panel key, and LiNC sends the run only after the operator
+        presses it and its gate allows.
+  \item It will not write an arbitrary HAL pin. It writes eight declared outputs, and
         the list is fixed in the profile and in the program.
   \item It will not save G-code, write a table, import a file or apply a probe result
         while the panel's \pbtn{PROGRAM PROTECT} switch is on.
-  \item It will not home an axis. It reports homing and explains the sequence.
+  \item It will not home an axis. It reports the homing state of each axis and the
+        panel keys that drive it.
   \item It will not guess. A stale or invalid panel state is shown as unknown and fails
         closed.
 \end{itemize}

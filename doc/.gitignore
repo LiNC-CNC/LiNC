@@ -3,3 +3,8 @@ manual.log
 manual.out
 manual.toc
 chapters/*.aux
+manual-id.aux
+manual-id.log
+manual-id.out
+manual-id.toc
+chapters-id/*.aux

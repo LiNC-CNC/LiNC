@@ -37,8 +37,9 @@ deliberate: the power-up sequence is part of the training.
   \item Press \pbtn{ON}. The controller enables the drives.
   \item Wait for the panel's \ledlit{leddamber} \state{READY} lamp and for the interface
         to show \state{MACHINE ON} in the bottom bar.
-  \item Home the axes (chapter~\ref{ch:modes}). \state{NOT HOMED} in the bottom bar means
-        the controller has no valid reference, and no program will start.
+  \item Home the axes (chapter~\ref{ch:modes}). The Homing page's badges say whether
+        the controller has a valid reference for each axis, and no program will start until
+        every axis is homed.
   \item Load the program (chapter~\ref{ch:running}), check it, then run it from the panel.
 \end{enumerate}
 
@@ -127,17 +128,44 @@ remain possible: protect blocks writing, not viewing.
 Unsaved edits are not thrown away when protect is switched on. The buffer stays, keeps
 its dirty marker and becomes read-only until the switch returns to \texttt{OFF}.
 
-\section{Limits override}
+\section{Limit-switch recovery}
+\label{sec:limitrecovery}
 
-If an axis stands on a limit switch, the panel's jog keys are refused. The keyboard chord
-\chordthree{Ctrl}{Shift}{O} toggles the controller's limit-switch override so
-the axis can be jogged off the switch.
+If an axis stands on a hard limit switch, the controller disables motion and drops
+every jog and home request. The panel's jog keys are refused, and the machine
+cannot simply be switched on again: the HMI is the path back. A trip raises a
+banner that names the axis and side and carries a \sbtn{RECOVER (Ctrl+I)}
+action. \chordtwo{Ctrl}{I} opens the same dialog from any page, and plain
+\keycap{O} opens it on the Manual page.
+
+The dialog offers three choices:
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.4cm, style=nextline]
+  \item[\sbtn{RECOVER}] Arms the controller's limit override, enables motion and
+        issues one bounded jog away from the tripped side: 5\,mm at 5\,mm/s,
+        repeated up to four steps (20\,mm). The dialog re-arms and re-enables for
+        every step and stops as soon as the switch clears.
+  \item[\sbtn{ASSIST}] Arms the override and enables motion, then you hold the jog
+        key on the panel in the direction the dialog names. The dialog re-arms
+        after each jog, because LinuxCNC clears the mask when a move ends.
+  \item[\sbtn{STOP} / \sbtn{CANCEL}] Stop aborts the attempt; Cancel takes the
+        keyboard on the first frame, so a reflex \keycap{Enter} never recovers.
+\end{description}
+
+Both actions are refused unless the cabinet switch is not off, the emergency stop
+is released, the panel is live and in JOG, INC or MPG, no program is running or
+paused, the spindle is stopped, no probe trip is latched, no axis is homing, no
+tool change is pending, and exactly the named axis sits on the limit. A switch
+still tripped after four steps is reported, and the machine is left disabled.
+
+Recovery never homes an axis. It clears the switch so that HOME mode can run.
 
 \begin{cautionbox}
-  While the override is on, the limit switches are ignored and the machine can be driven
-  past them. The screen shows a blinking \state{LIMITS OVERRIDE ON} in the bottom bar and
-  the banner \state{LIMITS OVERRIDE ACTIVE — LIMIT SWITCHES ARE IGNORED}, but neither
-  stops the machine. Jog off the switch, then switch the override off again.
+  While the override is armed, the limit switches are ignored and the machine can
+  be driven past them. The screen shows a blinking \state{LIMITS OVERRIDE ON} in
+  the bottom bar and the banner \state{LIMITS OVERRIDE ACTIVE — LIMIT SWITCHES ARE
+  IGNORED}. Use RECOVER or ASSIST for the escape only, then leave the axis off the
+  switch.
 \end{cautionbox}
 
 \section{Panel offline and invalid mode}
@@ -207,8 +235,8 @@ seconds, after the radio has associated and a default route exists. A toast says
   \texttt{[network]}.
 \end{cautionbox}
 
-If the link is up while a program is loaded, commands that would run or change the program
-are refused with \state{NETWORK BUSY} rather than being sent.
+If the link is up while a program is loaded, a command that would start motion -- CYCLE
+START included -- is refused with \state{NETWORK BUSY} rather than being sent.
 
 \section{Probe trip}
 
@@ -239,7 +267,8 @@ of this manual, before the contents.
     \item The panel is the only place machine motion starts. Do not look for a jog or a
           cycle start on the screen.
     \item Release the emergency stop, then press \pbtn{ON}: two separate actions.
-    \item Never leave the machine in limits override.
+    \item Never leave the limit override armed; the recovery dialog arms it only for
+          a bounded step or an assisted jog.
     \item Never run a program that shows red path outside the machine envelope without
           knowing why.
     \item Unload the program before relying on the network link.

@@ -1,0 +1,271 @@
+\chapter{Referensi Cepat}
+\label{ch:quickref}
+
+\section{Tombol}
+
+\begin{longtable}{L{4.7cm}L{8.1cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  \multicolumn{2}{l}{\textbf{Navigasi}} \\
+  \keycap{F5} & Halaman Machine, atau halaman yang sesuai dengan mode panel;
+        ditekan lagi pada MAIN (AUTO/MDI) atau Manual, dasbor atau matriks
+        koordinat \\
+  \keycap{F6} & Program; lagi untuk Files; di Files, kembali ke Program \\
+  \keycap{F7} & Tools \\
+  \keycap{F8} & Offsets; lagi untuk tab probe, secara siklik \\
+  \chordtwo{Ctrl}{D} & Diagnostik; duplikasi baris saat editor memegang papan
+        ketik \\
+  \chordtwo{Ctrl}{H} & Bantuan G-code \\
+  \chordtwo{Ctrl}{F} & Cari di dalam artikel bantuan (hanya halaman Help) \\
+  \chordtwo{Ctrl}{O} & Files (tidak di Program; \keycap{F6} di sana) \\
+  \keycap{M} & Pesan \\
+  \keycap{Esc} & Kembali, batalkan, atau reset program \\
+  \chordtwo{Ctrl}{Q} & Keluar (ditolak saat berjalan atau bergerak) \\
+  \chordtwo{Ctrl}{I} & Dialog pemulihan sakelar batas \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Tampilan jalur pahat, di setiap halaman yang menggambarnya}} \\
+  \chordtwo{Ctrl}{F10} & Siklus ISO, X, Y, Z \\
+  \chordtwo{Ctrl}{0} & Fit \\
+  \chordtwo{Ctrl}{L} & Bersihkan jejak langsung \\
+  \chordtwo{Ctrl}{B} & Siklus batas \\
+  \chordtwo{Ctrl}{M} & REMAINING \\
+  \chordtwo{Ctrl}{J} & Bubut: cerminkan gambar XZ \\
+  \chordtwo{Ctrl}{E} & Bubut: X sebagai diameter atau radius \\
+  \keycap{Ctrl}+panah & Geser \\
+  \chordtwo{Ctrl}{+} / \chordtwo{Ctrl}{-} & Perbesar / perkecil \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Program dan editor}} \\
+  \keycap{F10} & Tata letak SPLIT / CODE \\
+  \chordtwo{Ctrl}{R} & Jalankan dari baris \\
+  \chordtwo{Ctrl}{G} & Menuju baris \\
+  \chordtwo{Ctrl}{U} & Bongkar program dan lepaskan tautan \\
+  \chordtwo{Ctrl}{W} & Tutup program yang disiapkan \\
+  \chordtwo{Ctrl}{N} & Serahkan program yang disiapkan sebagai program termuat \\
+  \chordtwo{Ctrl}{PageDown} / \chordtwo{Ctrl}{PageUp} & Kesalahan berikutnya /
+        sebelumnya yang ditandai \\
+  \chordtwo{Ctrl}{S} & Simpan \\
+  \chordtwo{Ctrl}{Z} / \chordtwo{Ctrl}{Y} & Undo / redo \\
+  \chordtwo{Ctrl}{A} / \keycap{C} / \keycap{X} / \keycap{V} & Pilih semua, salin,
+        potong, tempel \\
+  \chordtwo{Ctrl}{K} & Hapus baris saat ini \\
+  \chordtwo{Ctrl}{\textuparrow} / \chordtwo{Ctrl}{\textdownarrow} & Pindahkan
+        baris saat ini \\
+  \chordtwo{Ctrl}{\textleftarrow} / \chordtwo{Ctrl}{\textrightarrow} & Bergerak
+        per kata \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Panel MDI}} \\
+  \keycap{Enter} & Kirim blok \\
+  \keycap{\textuparrow} / \keycap{\textdownarrow} & Panggil baris buffer \\
+  \chordtwo{Ctrl}{\textuparrow} / \chordtwo{Ctrl}{\textdownarrow} & Pindahkan
+        baris buffer yang dipilih \\
+  \chordtwo{Ctrl}{G} & Menuju baris buffer \\
+  \chordtwo{Ctrl}{R} & Kirim baris buffer yang dipilih \\
+  \chordtwo{Ctrl}{Backspace} & Hapus baris buffer yang dipilih \\
+  \chordtwo{Ctrl}{S} & Simpan buffer sebagai program \\
+  \keycap{Esc} & Bersihkan masukan \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Halaman manual dan homing}} \\
+  \keycap{1} \dots \keycap{9} & Pilih langkah INC; hanya langkah yang dimuat INI \\
+  \chordtwo{Ctrl}{PageUp} / \chordtwo{Ctrl}{PageDown} & Kecepatan spindel naik /
+        turun (JOG, INC, MPG) \\
+  \chordtwo{Ctrl}{S} & SET RPM (JOG, INC, MPG) \\
+  \keycap{X} / \keycap{Y} / \keycap{Z} & Sunting sumbu itu dari sistem kerja aktif
+        pada matriks (JOG, INC, MPG) \\
+  \keycap{O} & Dialog pemulihan sakelar batas (halaman Manual) \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Offsets}} \\
+  \keycap{A} & Aktifkan sistem kerja yang dipilih \\
+  \keycap{X} / \keycap{Y} / \keycap{Z} & Sunting sumbu itu dari sistem kerja aktif \\
+  \chordtwo{Ctrl}{X} / \chordtwo{Ctrl}{Y} / \chordtwo{Ctrl}{Z} & Sunting pergeseran
+        EXT sumbu itu \\
+  \keycap{0} & Bersihkan pergeseran EXT pada setiap sumbu (\texttt{G92.1}) \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Pahat}} \\
+  \keycap{T} & Muat pahat yang dipilih dengan \texttt{G43} \\
+  \chordtwo{Ctrl}{T} & Ketik nomor pahat \\
+  \keycap{Z} & Dialog posisi pahat \\
+  \chordtwo{Ctrl}{N} & Pahat baru \\
+  \keycap{D} & Duplikasi pahat \\
+  \keycap{/} & Cari di tabel \\
+  \keycap{Backspace} & Hapus pahat \\
+  \keycap{S} & Sinkronisasi Loobric (bila dikonfigurasi) \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Files}} \\
+  \keycap{F10} & Panel kanan: NC\_FILES / RECENT \\
+  \keycap{Enter} & Buka folder, salin dari USB, muat program \\
+  \keycap{P} & Siapkan program yang dipilih untuk siklus berikutnya \\
+  \keycap{C} / \keycap{D} / \keycap{R} / \keycap{N} & Salin, duplikasi, ganti nama,
+        baru \\
+  \keycap{Backspace} & Hapus (juga \keycap{Delete}) \\
+  \keycap{E} & Keluarkan \\
+  \chordtwo{Ctrl}{R} & Segarkan \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Probe}} \\
+  \keycap{1} \dots \keycap{9} & Pilih rutin \\
+  \keycap{Enter} & Jalankan rutin \\
+  \keycap{W} & Mode posisi / offset kerja langsung \\
+  \keycap{A} & Terapkan hasil terakhir \\
+  \keycap{U} & Perbarui parameter \\
+  \chordtwo{Ctrl}{P} & Sunting parameter \\
+  \chordtwo{Ctrl}{R} & Reset data probe \\
+  \chordtwo{Ctrl}{X} / \chordtwo{Ctrl}{Y} & Reset data X / Y \\
+  \keycap{R} & Terapkan sudut tepi sebagai rotasi \\
+  \keycap{V} & Kalibrasi: XY rata-rata / X / Y \\
+  \keycap{PgUp} / \keycap{PgDn} & Putar tab probe \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Diagnostik}} \\
+  \chordtwo{Ctrl}{D} & Tab berikutnya saat halaman di depan \\
+  \keycap{PgUp} / \keycap{PgDn} & Tab sebelumnya / berikutnya, atau gulir daftar
+        yang meluap \\
+  \keycap{/} & Cari \\
+  \keycap{I} \keycap{W} \keycap{E} \keycap{C} & Filter tingkat keparahan \\
+  \keycap{P} \keycap{G} \keycap{B} \keycap{T} \keycap{H} & Filter panel, program,
+        probe, pahat, HAL \\
+  \keycap{N} \keycap{M} \keycap{O} \keycap{U} \keycap{Y} & Filter NML, motion,
+        I/O, UI, sistem \\
+  \keycap{A} & Bersihkan filter \\
+  \keycap{C} & Bersihkan tampilan log (OVERVIEW) \\
+  \keycap{F} / \keycap{S} & Peramban HAL: segarkan lebih cepat / lambat \\
+  \bottomrule
+\end{longtable}
+
+\section{Satu tombol, beberapa arti}
+
+Tombol ini lokal halaman. Panel pintasan selalu menunjukkan arti yang berlaku
+saat ini.
+
+\begin{center}
+\begin{tabular}{lp{9.0cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Di mana artinya berbeda} \\
+  \midrule
+  \keycap{A} & Offsets: aktifkan baris. Probe: terapkan hasil. Diagnostik:
+        bersihkan filter log. \\
+  \keycap{O} & Manual: pemulihan sakelar batas. Di tempat lain:
+        \chordtwo{Ctrl}{O} membuka Files. \\
+  \chordtwo{Ctrl}{I} & Pemulihan sakelar batas, di setiap halaman. \\
+  \keycap{T} & Tools: muat pahat yang dipilih. \\
+  \keycap{D} & Editor: duplikasi baris. Files: duplikasi berkas. Tools:
+        duplikasi pahat. \\
+  \keycap{S} & Tools: sinkronisasi Loobric. Editor: simpan (dengan
+        \keycap{Ctrl}). Manual: setel kecepatan spindel (dengan \keycap{Ctrl}). \\
+  \keycap{C} & Diagnostik: bersihkan filter atau tampilan. \\
+  \keycap{R} & Program: jalankan dari baris (dengan \keycap{Ctrl}). Files:
+        segarkan. Probe: terapkan rotasi. Diagnostik: reset tampilan. \\
+  \keycap{U} & Program: bongkar (dengan \keycap{Ctrl}). \\
+  \keycap{V} & Kalibrasi probe: XY rata-rata / X / Y. \\
+  \keycap{W} & Probe: mode posisi / langsung. \\
+  \keycap{X} / \keycap{Y} / \keycap{Z} & Offsets dan probe: sunting DRO. Manual
+        (matriks): sunting sumbu. Tools: posisi pahat. \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Panel, singkat}
+
+\begin{center}
+\begin{tabular}{lp{8.9cm}}
+  \toprule
+  \textbf{Kontrol} & \textbf{Milik} \\
+  \midrule
+  \pbtn{ON} / \pbtn{OFF} & Daya mesin \\
+  EMERGENCY STOP & Henti yang mengunci; melepas membersihkan, penyalaan terpisah \\
+  MODE & EDIT, AUTO, MDI, JOG, INC, MPG, HOME, PROG.HOME \\
+  FEEDRATE / RAPID / SPINDLE OVERRIDE & Tiga persentase override \\
+  CYCLE START / CYCLE STOP & Gerbang jalan dan jalan; stop dan henti gerakan \\
+  Tombol sumbu dan \pbtn{RAPID} & Jog, homing, dan titik nol program, menurut mode \\
+  Tombol fungsi mesin & Spindel, cairan pendingin, chuck, lube, chip, lampu,
+        changer, K1--K4 \\
+  PROGRAM PROTECT & Mengunci setiap penulisan \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Status tautan}
+
+\begin{center}
+\begin{tabular}{lp{9.0cm}}
+  \toprule
+  \textbf{\state{NET}} & \textbf{Arti} \\
+  \midrule
+  \state{DOWN} (hijau) & Tautan mati, seperti yang diinginkan interlok saat aktif \\
+  \state{UP} (redup) & Tautan hidup tanpa gerakan program \\
+  \state{UP} (kuning) & Tautan hidup saat program bergerak: perhatikan yang ini \\
+  \state{MEAS} & Pengukuran tautan sedang berjalan \\
+  \state{?} (kuning) & Tidak diketahui atau basi; gagal tertutup \\
+  \state{OFF} (redup) & Tidak ada interlok di profil ini \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Kata status}
+
+\begin{center}
+\begin{tabular}{L{4.6cm}L{8.6cm}}
+  \toprule
+  \textbf{Kata} & \textbf{Arti} \\
+  \midrule
+  \state{IDLE} / \state{RUNNING} / \state{PAUSED} & Status program di bilah atas \\
+  \state{PROG OK} / \state{NOT OK} & Interlok program: bolehkah CYCLE START
+        mengirim jalan \\
+  \state{HOMED} / \state{HOMING} / \state{NOT HOMED} / \state{UNKNOWN} & Lencana
+        homing per sumbu di halaman Homing \\
+  \state{EXT} & Pergeseran global \texttt{G92} menyebut sumbu yang digeser;
+        tidak ada saat nol \\
+  \state{CYCLE 0:01:12 / ~0:04:52} & Waktu siklus berjalan dan total perkiraan,
+        di bilah bawah saat program berjalan \\
+  \state{RESTORING Tn} & Pahat yang diingat sedang dipulihkan setelah awal sesi \\
+  \state{TC Tn PENDING} & Ganti pahat manual menunggu konfirmasi \\
+  \state{PROTECT ON} & Program protect aktif \\
+  \state{PROBE READY} / \state{PROBE TRIPPED} / \state{PROBE ?} & Masukan probe,
+        saat probe berada di spindel \\
+  \state{E-STOP ACTIVE} / \state{E-STOP OK} / \state{E-STOP ?} & Henti darurat,
+        atau data basi (pada sebagian mesin, kabinet mati) \\
+  \state{MACHINE ON} / \state{MACHINE OFF} & Daya mesin; OFF berkedip \\
+  \state{LIMITS OVERRIDE ON} & Berkedip; sakelar diabaikan \\
+  \state{PANEL ONLINE} / \state{PANEL OFFLINE} & Tautan panel \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Di mana sesuatu berada}
+
+\begin{center}
+\begin{tabular}{p{4.4cm}p{7.9cm}}
+  \toprule
+  \textbf{Item} & \textbf{Lokasi} \\
+  \midrule
+  Profil mesin & dipilih saat start-up dengan \texttt{--config} atau
+        \texttt{LINC\_CONFIG} \\
+  Default bersama & \texttt{configs/base.toml} \\
+  INI mesin & disebut oleh profil; otoritatif untuk jangkauan, kecepatan, unit,
+        homing \\
+  Tabel pahat & \texttt{[EMCIO] TOOL\_TABLE}, relatif terhadap INI \\
+  Direktori program & \texttt{[DISPLAY] PROGRAM\_PREFIX}, relatif terhadap INI \\
+  Rutin probing & \texttt{[RS274NGC] SUBROUTINE\_PATH} \\
+  Preferensi & \texttt{\textasciitilde/.config/linc/}, sebagai
+        \texttt{<profile>} \\%
+  Penerimaan pemberitahuan keselamatan & di berkas preferensi, dengan versi
+        pemberitahuan \\
+  Pahat yang diingat & \texttt{<profile>.state.toml}, di samping preferensi \\
+  Log sesi & direktori log profil, ditulis oleh launcher \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Aturan keselamatan, singkat}
+
+\begin{safetybox}
+  \begin{itemize}
+    \item Panel adalah satu-satunya tempat gerakan dimulai.
+    \item Lepaskan henti darurat, lalu tekan \pbtn{ON}: dua tindakan.
+    \item Jangan pernah membiarkan override batas aktif; pulihkan, lalu
+          tinggalkan sakelar.
+    \item Jalur merah berarti di luar mesin: cari tahu sebabnya sebelum
+          menjalankan.
+    \item Bongkar program sebelum Anda mengandalkan tautan jaringan.
+    \item Konfirmasi ganti pahat manual hanya saat pahat terpasang dan terjepit.
+  \end{itemize}
+\end{safetybox}

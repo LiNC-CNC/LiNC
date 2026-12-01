@@ -1,0 +1,184 @@
+\chapter{Diagnostik dan Pemecahan Masalah}
+\label{ch:diagnostics}
+
+\chordtwo{Ctrl}{D} membuka Diagnostics. Halaman bersifat hanya-baca: tidak ada
+yang melakukan jog, siklus, reset, atau pengakuan di sini. Halaman ada untuk
+menjawab tiga pertanyaan -- apakah controller sehat, apa yang dikatakannya, dan
+apa yang sebenarnya dilakukan mesin -- dan untuk membaca jawabannya tanpa
+terminal.
+
+Strip tab memuat \state{OVERVIEW}, \state{LOGS}, \state{HAL / NML}, dan, pada
+profil dengan ATC atau turret serta pengaturan tab turret,
+\state{TURRET / LIVE TOOL} (stasiun, status clamp dan index, drive live-tool, RPM
+dan arah, sumbu C). \chordtwo{Ctrl}{D} saat halaman sudah di depan berpindah ke
+tab terlihat berikutnya, begitu juga mengklik baris \textsf{DIAG} lagi;
+\keycap{PgUp}/\keycap{PgDn} menelusuri daftar yang sama. Profil tanpa tab turret
+cukup melewatinya.
+
+\shot{img/ui/diagnostics.png}{Diagnostics, tab OVERVIEW: empat kartu kesehatan,
+strip tautan panel, dan alarm serta pesan aktif.}{fig:diagnostics}
+
+\section{OVERVIEW}
+
+\begin{center}
+\begin{tabular}{L{3.0cm}L{5.0cm}L{5.0cm}}
+  \toprule
+  \textbf{Kartu} & \textbf{Nilai} & \textbf{Baris detail} \\
+  \midrule
+  \state{CONTROL} & \state{HEALTHY} atau \state{E-STOP} & mode task / status
+        interpreter \\
+  \state{PANEL LINK} & \state{ONLINE} atau \state{OFFLINE} & transport, port,
+        kesalahan CRC, timeout \\
+  \state{NML / COMMAND} & \state{CONNECTED} atau \state{LOST} & usia status,
+        serial echo \\
+  \state{MOTION} & \state{NOMINAL} atau \state{ELEVATED} & following error
+        terbesar dalam µm, servo load terbesar dalam persen \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\state{ELEVATED} berarti following error di atas 50\,µm. Itu ambang peringatan,
+bukan kesalahan: lihat sumbunya dan bebannya, serta batas mesin sendiri.
+
+Di bawah kartu, \textbf{strip tautan panel} menampilkan transport, waktu terima
+terakhir, dan usianya. Transport yang tidak menyimpan penghitung byte
+mengatakannya alih-alih menampilkan angka yang dibuat-buat.
+
+\section{LOGS}
+
+Riwayat peristiwa, entri terbaru lebih dulu, dengan waktu, tingkat keparahan,
+sumber, kode, dan pesan. Filter tingkat keparahan dan sumber adalah toggle; baris
+status melaporkan mana yang aktif, dan menampilkan \state{ALL} untuk kelompok yang
+tidak memilih apa pun.
+
+\begin{longtable}{L{4.7cm}L{8.1cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  \keycap{/} & Fokuskan baris pencarian. Mencocokkan pesan, kode, dan sumber. \\
+  \keycap{Enter} & Tinggalkan baris pencarian dan ambil daftar. \\
+  \keycap{Esc} & Tinggalkan daftar dan kembali ke baris pencarian. \\
+  \keycap{I} \keycap{W} \keycap{E} \keycap{C} & Toggle filter tingkat keparahan
+        INFO, WARN, ERROR, dan CRIT. \\
+  \keycap{P} \keycap{G} \keycap{B} \keycap{T} \keycap{H} & Toggle sumber PANEL,
+        PROGRAM, PROBE, TOOL, dan HAL. \\
+  \keycap{N} \keycap{M} \keycap{O} \keycap{U} \keycap{Y} & Toggle sumber NML,
+        MOTION, I/O, UI, dan SYSTEM. \\
+  \keycap{A} & Bersihkan semua filter. \\
+  \keycap{PgUp} / \keycap{PgDn} & Gulir daftar yang meluap, jika tidak ganti
+        tab. \\
+  \bottomrule
+\end{longtable}
+
+\begin{notebox}
+  Toggle huruf hanya bekerja saat daftar memegang papan ketik. Di baris
+  pencarian, huruf yang sama adalah teks -- itulah cara mencari kata yang
+  mengandung \texttt{e}.
+\end{notebox}
+
+\section{HAL / NML}
+
+Baris status \textbf{NML / COMMAND} di atas, lalu peramban HAL: pin dikelompokkan
+menurut komponen, masing-masing dengan tipe, arah, nilai, dan sinyalnya, serta
+daftar sinyal terpisah.
+
+\begin{itemize}
+  \item \keycap{/} memfokuskan pencarian, \keycap{Enter} mengambil daftar,
+        \keycap{Left} dan \keycap{Right} berganti antara pin dan sinyal, dan
+        \keycap{Esc} kembali ke pencarian.
+  \item \keycap{F} dan \keycap{S} menyegarkan lebih cepat atau lebih lambat.
+        Kepala menampilkan usia baris yang digambarnya.
+  \item Peramban menjalankan \halpin{halcmd show pin} dan
+        \halpin{halcmd show sig} di thread latar. Tanpa controller yang berjalan
+        atau tanpa \halpin{halcmd}, peramban mengatakannya dan tidak menampilkan
+        apa pun; peramban tidak pernah mengisi pohon dari snapshot mesin.
+  \item Tidak ada yang menulis ke HAL di tab ini.
+\end{itemize}
+
+\begin{tipbox}
+  Peramban HAL adalah cara tercepat untuk melihat apakah tombol panel atau
+  sakelar batas benar-benar mencapai controller: cari pin-nya, tekan tombolnya,
+  lihat nilainya berubah.
+\end{tipbox}
+
+\section{Pesan}
+
+\keycap{M} membuka daftar pesan layar penuh dari halaman mana pun. Daftar membawa
+baris yang sama dengan tab LOGS, tanpa filter, dan ditutup dengan \keycap{Enter}
+atau \keycap{Esc}.
+
+\section{Ke mana log sesi pergi}
+
+Antarmuka menulis log-nya sendiri (kesalahan, peringatan, baris start-up yang
+menyebut profil dan program termuat) ke standard error. Launcher mesin
+mengalihkannya ke direktori log profil, misalnya \texttt{logs/linc.log}. Baca saat
+antarmuka tertutup dengan pesan tetapi layarnya sudah hilang.
+
+\section{Pemecahan masalah}
+
+\begin{longtable}{L{4.4cm}L{4.4cm}L{4.0cm}}
+  \toprule
+  \textbf{Gejala} & \textbf{Penyebab} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  Spanduk \state{PANEL OFFLINE} & Layanan panel tidak berjalan, atau tautan serial
+        putus & Jalankan layanan panel; periksa kabel. Henti darurat tetap
+        bekerja. \\
+  \state{PANEL MODE INVALID} & Pemilih di antara deten, atau kesalahan kabel &
+        Putar pemilih ke posisi yang pasti. LiNC menolak tindakan yang bergantung
+        pada mode sampai valid. \\
+  \state{MACHINE OFF} berkedip & Daya mesin mati & Tekan \pbtn{ON}. Kedipan
+        menandai kesalahan, bukan mesin idle. \\
+  \state{LIMIT X} & Sumbu berada pada sakelar batas keras & \chordtwo{Ctrl}{I},
+        atau \keycap{O} di halaman Manual, lalu gunakan dialog pemulihan
+        (bagian~\ref{sec:limitrecovery}). Tombol jog panel ditolak selama sakelar
+        tertahan. \\
+  \state{PROTECT ON} & Sakelar kunci aktif & Matikan. Penulisan, impor, dan
+        penerapan diblokir selama aktif. \\
+  Penyimpanan ditolak & Tidak di EDIT, program berjalan, atau protect aktif &
+        Dialog perubahan yang belum disimpan menyebut kondisi yang menghalangi. \\
+  \state{TC T7 PENDING} & Ganti pahat manual menunggu & Pasang pahat dan
+        konfirmasi prompt. \\
+  \state{CYCLE START REFUSED — …} & Gerbang jalan menolak tekanan & Perbaiki apa
+        yang disebut alasan. Jawaban yang sama ada di bilah atas sebagai
+        \state{PROG OK}; hover untuk kondisi pertama yang menghalangi. \\
+  \state{PROG OK} membaca \state{NOT OK} & Program termuat bukan yang dapat
+        dimulai gerbang & Periksa perubahan yang belum disimpan, kesalahan yang
+        ditandai, penolakan controller, pemeriksaan yang masih berjalan, atau
+        berkas berbeda di controller daripada di layar. \\
+  \state{MACHINE CHECK REFUSED} & Interpreter controller menolak program & Pesan
+        menyebut blok yang digemanya. Perbaiki; pemuatan tidak dikirim. \\
+  \state{NETWORK BUSY} & Tautan eksternal hidup saat program termuat & Tunggu
+        interlok tenang, atau bongkar dengan \chordtwo{Ctrl}{U} bila sudah selesai. \\
+  \state{NET} tetap \state{UP} dengan program termuat & Interlok dinonaktifkan
+        atau disetel \texttt{keep\_up} & Periksa \texttt{[network]} di profil. \\
+  Akses jarak jauh mati & Program termuat, jadi tautan mati & Itu memang desain.
+        Bongkar di mesin, atau gunakan profil tanpa interlok. \\
+  Pembongkaran ditolak & Program berjalan, buffer kotor, atau tidak ada yang
+        termuat & Hentikan dulu, simpan atau kembalikan, atau periksa nama
+        program. \\
+  \state{the controller kept the program after close} & Controller tidak
+        melepaskan program & Hentikan sesi di panel dan mulai ulang; laporkan pesan
+        bersama log. \\
+  \state{PROBE TRIPPED} & Masukan probe naik selama gerakan non-probe &
+        \keycap{Esc} membersihkan kunci. Cari tahu apa yang menyentuh probe sebelum
+        menyalakan lagi. \\
+  \state{?} di bidang status & Data basi & Antarmuka gagal tertutup pada data
+        basi. Tunggu poll berikutnya; bila tetap, koneksi controller adalah
+        masalahnya. \\
+  Laju bingkai di bawah 30 FPS & Antarmuka melakukan terlalu banyak & Lihat
+        Diagnostics; tutup artikel bantuan atau peramban HAL bila terbuka. \\
+  \state{HALCMD UNAVAILABLE} & Tidak ada \halpin{halcmd} di mesin, atau tidak ada
+        sesi & Peramban tidak punya apa pun untuk dibaca. Sisa halaman tetap
+        bekerja. \\
+  \state{Loobric sync waits for idle} & Program sedang berjalan & Sinkronisasi
+        terjadi saat mesin idle. \\
+  \bottomrule
+\end{longtable}
+
+\begin{cautionbox}
+  Tangkapan layar atau log lebih berharga daripada ingatan. Sebelum memulai ulang
+  sesi setelah kesalahan, buka Diagnostics dan baca entri kesalahan terakhir;
+  entri itu menyebut blok, sumbu, atau kondisinya.
+\end{cautionbox}

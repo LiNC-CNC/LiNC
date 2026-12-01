@@ -49,11 +49,14 @@ and dials in reach of both hands, and the handwheel pendant on the wall.*
 
 ## Documentation
 
-- **[Operator manual (PDF, 75 pages)](doc/manual.pdf)** — the machine from the
+- **[Operator manual (PDF, 86 pages)](doc/manual.pdf)** — the machine from the
   operator's side: the panel, the keyboard, the modes, running and editing
   programs, MDI, tools and offsets, probing, diagnostics, and a quick reference.
+- **[Manual operator, Bahasa Indonesia (PDF, 88 pages)](doc/manual-id.pdf)** —
+  the same manual translated into Indonesian; the sources are in
+  [`doc/chapters-id/`](doc/chapters-id/).
 - The sources are in [`doc/`](doc/); `make` in that directory rebuilds the PDF
-  with `pdflatex` (two passes).
+  with `pdflatex` (two passes). `make id` rebuilds the Indonesian translation.
 - The design reasoning is in [`SPEC.md`](SPEC.md), the profile format in
   [`CONFIGURATION.md`](CONFIGURATION.md).
 
@@ -235,11 +238,13 @@ deployment.
 These are not preferences; they are the behaviours the screens are built
 around, and each one exists to keep the software and the machine in agreement.
 
-- **No software machine controls.** No jog, no cycle start, no override slider,
-  no software E-stop. The panel owns them. The exceptions are explicit commands
-  the operator asks for by name: an MDI block, a tool change, a probe cycle, and
-  the limit-switch recovery dialog, which arms the override and issues at most
-  four 5 mm increments away from a tripped hard limit.
+- **No software machine controls on screen.** No jog button, no override slider,
+  no software E-stop, no on-screen cycle start. The panel owns them. CYCLE START
+  is the panel's key: LiNC reads the press, asks its run gate and sends the run,
+  and a press it refuses sends nothing and says why. The other exceptions are
+  explicit commands the operator asks for by name: an MDI block, a tool change, a
+  probe cycle, and the limit-switch recovery dialog, which arms the override and
+  issues at most four 5 mm increments away from a tripped hard limit.
 - **Program protect is a lock.** While the panel's protect switch is on, LiNC
   cannot save G-code, write offsets or the tool table, import files or apply
   probe results. Unsaved edits are kept, read-only, instead of being thrown

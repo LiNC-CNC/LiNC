@@ -1,0 +1,235 @@
+\chapter{Mode, Jog, dan Homing}
+\label{ch:modes}
+
+Pemilih mode panel menentukan apa yang dilakukan tombol sumbu dan halaman mana
+yang ditampilkan antarmuka. Antarmuka tidak pernah mengubah mode panel dan tidak
+pernah melakukan jog: antarmuka mengikuti.
+
+\begin{notebox}
+  Setiap posisi pemilih dijelaskan di bagian~\ref{ch:panel}. Bab ini menjelaskan
+  apa yang dilakukan operator di masing-masing posisi.
+\end{notebox}
+
+\section{EDIT, AUTO, dan MDI}
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=2.6cm, style=nextline]
+  \item[EDIT] Memilih halaman Program dalam tata letak \sbtn{CODE} dengan editor
+        terfokus dan dapat disunting. Program termuat hanya disimpan di sini.
+        Program yang disiapkan bukan milik controller dan disimpan menurut
+        gerbangnya sendiri.
+  \item[AUTO] Membawa halaman Machine ke depan. Cycle start adalah tombol panel;
+        antarmuka menampilkan baris, kemajuan, dan jalur pahat.
+  \item[MDI] Membuka halaman Machine dengan panel MDI menggantikan kartu program.
+        Lihat bab~\ref{ch:mdi}.
+\end{description}
+
+Meninggalkan EDIT dengan buffer yang belum disimpan memunculkan peringatan
+sekali, karena controller menolak penyimpanan di luar EDIT dan AUTO karena itu
+hanya dapat menjalankan berkas yang termuat. Dialog menawarkan
+\sbtn{DISCARD BUFFER} dan \sbtn{KEEP}.
+
+\section{JOG: jog kontinu}
+
+\begin{itemize}
+  \item Tahan tombol sumbu di panel. Sumbu bergerak selama tombol ditahan.
+  \item \pbtn{RAPID} dengan tombol sumbu bergerak pada laju rapid; lampu rapid
+        menyala.
+  \item Kecepatan jog adalah \texttt{[jog] max\_speed} profil (atau
+        \texttt{rapid\_speed} dengan RAPID), diskalakan oleh override feed. Itu
+        pengaturan mesin, bukan pengaturan layar.
+  \item Halaman Manual menampilkan posisi langsung, jejak, dan jalur program
+        termuat saat Anda melakukan jog. Halaman tidak menawarkan tombol jog.
+        Pada sisi matriks, koordinat berada di matriks, dan jalur pahat pindah ke
+        kolom di sebelahnya.
+\end{itemize}
+
+\section{INC: jog bertahap}
+
+Setiap tekanan tombol menggerakkan tepat satu increment. Increment adalah daftar
+\texttt{[DISPLAY] INCREMENTS} INI mesin, sehingga antarmuka menawarkan tepat
+langkah yang dikonfigurasi untuk controller.
+
+\begin{itemize}
+  \item Baris increment muncul di halaman Manual dalam mode INC, satu kartu per
+        langkah.
+  \item \keycap{1} sampai \keycap{9} memilih langkah yang membawa nomor itu.
+        Baris hanya menampilkan langkah yang benar-benar dimuat daftar INI,
+        sehingga mesin dengan empat increment menjawab \keycap{1} sampai
+        \keycap{4} dan tidak lebih. Entri \texttt{JOG} di awal daftar adalah jog
+        kontinu, yang merupakan mode, dan tidak ditawarkan sebagai langkah.
+  \item Pilihan dikirim ke controller sebagai \halpin{linc.jog-increment} dan
+        diingat antar sesi.
+\end{itemize}
+
+\shot{img/ui/manual-inc.png}{Halaman Manual dalam mode INC. Baris increment muncul
+di bawah koordinat, karena langkah menggerakkan koordinat tersebut.}{fig:manual-inc}
+
+\section{MPG: handwheel}
+
+MPG mengaktifkan jog dari handwheel mesin. Putar dial untuk menggerakkan sumbu
+yang dipilih; tombol handwheel sendiri memilih sumbu dan langkah. Halaman Manual
+menampilkan mode, pilihan sumbu, koordinat, dan jejak.
+
+\begin{notebox}
+  Handwheel hanyalah masukan jog. Tombol mode, siklus, spindel, cairan pendingin,
+  override, program, dan makronya tidak terhubung ke antarmuka atau jalur kontrol
+  controller. Di luar MPG, masukan jog-nya juga diabaikan.
+\end{notebox}
+
+\section{Kecepatan spindel saat menyiapkan}
+
+Di JOG, INC, dan MPG, kecepatan spindel yang diprogram dapat disesuaikan atau
+disetel dari papan ketik. Ini tombol milik keluarga manual; AUTO, EDIT, dan MDI
+mempertahankannya untuk halaman mereka.
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.0cm, style=nextline]
+  \item[\chordtwo{Ctrl}{PageUp}] Satu langkah naik pada kecepatan yang diprogram,
+        tindakan yang sama dengan tombol \texttt{+} milik controller. Langkahnya
+        adalah \texttt{[SPINDLE\_0] INCREMENT} -- 100 rpm kecuali INI menyatakan
+        lain -- dijepit ke batas kecepatan spindel.
+  \item[\chordtwo{Ctrl}{PageDown}] Satu langkah turun, dengan aturan dan batas
+        yang sama. Putaran balik terbaca sebagai kecepatan negatif, sehingga
+        langkah bergerak menuju nol tanpa melewatinya.
+  \item[\chordtwo{Ctrl}{S}] SET RPM: entri numerik pada kecepatan yang berlaku.
+        \keycap{Enter} menyetelnya, \keycap{Esc} membatalkan, dan nilai yang
+        tidak dapat diterima mesin membuat dialog tetap terbuka dengan alasannya.
+\end{description}
+
+Langkah pada spindel yang berhenti ditolak, karena LinuxCNC melewatinya pada
+kecepatan nol. Entri numerik tidak: dengan spindel berhenti, entri menyetel kata
+\texttt{S} interpreter, nilai yang digunakan tombol spindel panel untuk mulai,
+dan tidak ada yang berputar. Saat spindel berjalan, entri mengubah kecepatan yang
+berlaku dan mempertahankan arah yang tampil di layar. Tidak satu pun dari kedua
+jalur itu adalah override spindel.
+
+\section{Menolkan sumbu kerja, dan pemulihan batas}
+
+Di JOG, INC, dan MPG dengan matriks koordinat di depan, tombol \keycap{X},
+\keycap{Y}, dan \keycap{Z} membuka kartu \state{WORK COORDINATES} matriks untuk
+sumbu tersebut. \keycap{Enter} menulis sistem kerja aktif melalui jalur yang sama
+dengan halaman Offsets; \keycap{Esc} membatalkan. Ini menulis offset, bukan
+mesin, dan merupakan satu-satunya tombol numerik milik layar manual. Pada
+halaman Offsets, \keycap{A} tetap memilih sistem aktif.
+
+Batas keras yang terkena tidak dibersihkan dengan toggle. \keycap{O} pada
+halaman Manual, atau \chordtwo{Ctrl}{I} di halaman mana pun, membuka dialog
+pemulihan sakelar batas yang dijelaskan di bagian~\ref{sec:limitrecovery}.
+
+\section{HOME: homing}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/homing.png}
+  \caption{Halaman Homing dalam mode HOME: posisi mesin dengan lencana homing per
+           sumbu, dan jalur pahat yang sama dengan halaman Manual.}
+  \label{fig:homing}
+\end{figure}
+
+Homing menetapkan referensi mesin. Homing diperlukan setelah penyalaan dan
+setelah kehilangan referensi. Tombol mana yang melakukan homing sumbu mana
+adalah pengkabelan HAL mesin; pemetaan mill tercantum di bawah.
+
+\begin{enumerate}
+  \item Putar pemilih ke \textbf{HOME}. Halaman Homing terbuka.
+  \item Tekan \pbtn{RAPID} untuk homing semua sumbu, atau tombol sumbu tunggal:
+        \pbtn{X+}/\pbtn{X-} melakukan homing X, \pbtn{Y+}/\pbtn{Y-} melakukan
+        homing Y, \pbtn{Z+}/\pbtn{Z-} melakukan homing Z.
+  \item Setiap baris sumbu menunjukkan lencana: \state{HOMED}, \state{HOMING},
+        \state{NOT HOMED}, \state{UNKNOWN}, atau \state{NOT CONFIGURED}.
+  \item Halaman Homing melaporkan posisi mesin dan status setiap sumbu. Halaman
+        tidak memiliki tombol layar sendiri: tombol panel yang melakukan homing,
+        dan halaman hanyalah bacaan.
+\end{enumerate}
+
+Urutan homing serta pengaturan search, latch, dan index berasal dari INI mesin
+dan tidak diulang di bawah setiap sumbu: halaman Homing menunjukkan status setiap
+sumbu, bukan konfigurasi di belakangnya. Dengan
+\texttt{NO\_FORCE\_HOMING = 0}, tidak ada program dan tidak ada blok MDI yang
+berjalan sebelum sumbu di-homing.
+
+\begin{cautionbox}
+  Jaga tangan tetap dekat \pbtn{CYCLE STOP} saat homing. Periksa bahwa meja bersih
+  dari penjepit dan pahat sebelum Z bergerak.
+\end{cautionbox}
+
+\begin{notebox}
+  LiNC tidak melakukan homing sumbu. Tombol home panel menggerakkan masukan
+  homing controller secara langsung, itulah sebabnya homing tetap bekerja saat
+  antarmuka sibuk atau memulai ulang.
+\end{notebox}
+
+\section{PROG.HOME: kembali ke titik nol program}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/proghome.png}
+  \caption{Halaman yang sama dalam mode PROG.HOME. Bacaan berjudul
+           \state{PROGRAM ZERO}; tombol panel mengirim blok titik nol program.}
+  \label{fig:proghome}
+\end{figure}
+
+Dalam PROG.HOME tombol sumbu bukan jog. Setiap tekanan mengirim satu blok, dan
+antarmuka yang mengirimkannya:
+
+\begin{center}
+\begin{tabular}{ll}
+  \toprule
+  \textbf{Tombol} & \textbf{Blok} \\
+  \midrule
+  \pbtn{RAPID} & \texttt{o<whome> call}: mesin \texttt{Z0} lebih dulu, lalu kerja
+        \texttt{X0 Y0} \\
+  \pbtn{X+} / \pbtn{X-} & \texttt{G0 X0} \\
+  \pbtn{Y+} / \pbtn{Y-} & \texttt{G0 Y0} \\
+  \pbtn{Z+} / \pbtn{Z-} & \texttt{G0 Z0} \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\begin{itemize}
+  \item Satu blok per tekanan: tombol yang ditahan tidak mengulang.
+  \item Blok bergerak ke titik nol program dari sistem koordinat kerja yang
+        \emph{aktif}. Ini bukan homing mesin dan bukan \texttt{G53}.
+  \item Tekanan ditolak, dan dicatat, saat mesin mati, ada sumbu yang belum
+        homing, interpreter sibuk, atau program protect aktif.
+  \item Blok semua sumbu mengangkat Z sebelum menggerakkan X dan Y. Satu
+        \texttt{G0 X0 Y0 Z0} akan menyeret pahat menembus benda kerja.
+\end{itemize}
+
+\section{Halaman Manual}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/manual.png}
+  \caption{Halaman Manual dalam mode JOG, sisi dasbor: jalur pahat dengan program
+           termuat sebagai referensi redup, koordinat kerja, dan servo load.}
+  \label{fig:manual}
+\end{figure}
+
+Halaman Manual bersifat hanya-baca kecuali kartu koordinat kerja matriks, baris
+langkah INC, dan tombol kecepatan spindel. Halaman memiliki dua sisi, dan
+\keycap{F5} atau \pbtn{MAIN} berpindah di antaranya. Sisi dasbor membawa jalur
+pahat di samping koordinat kerja; sisi matriks membawa matriks koordinat dan
+memindahkan jalur pahat ke kolom di sebelahnya.
+
+\shot{img/ui/manual-matrix.png}{Halaman Manual dalam mode JOG, sisi matriks:
+matriks koordinat, jalur pahat di sebelahnya, dan servo load di bawah jalur
+pahat.}{fig:manual-matrix}
+
+Halaman menampilkan:
+
+\begin{itemize}
+  \item jalur pahat, dengan program termuat digambar sebagai referensi dan jejak
+        langsung dalam warnanya sendiri;
+  \item koordinat kerja, koordinat mesin, dan jarak yang masih harus ditempuh
+        untuk setiap sumbu -- di bacaan atau di matriks;
+  \item sumbu aktif, disorot dari pilihan sumbu panel. Pilihan yang tidak
+        diketahui ditampilkan sebagai tanda hubung, tidak pernah ditebak;
+  \item servo load di bawah koordinat di JOG dan MPG, atau baris increment di
+        INC.
+\end{itemize}
+
+\begin{tipbox}
+  \chordtwo{Ctrl}{0} membingkai ulang gambar pada pahat di posisinya sekarang.
+  Setelah jog panjang, jejak dapat menyeret tampilan, dan fit membawa benda kerja
+  dan pahat kembali bersama.
+\end{tipbox}

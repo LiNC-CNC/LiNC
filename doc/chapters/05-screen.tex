@@ -7,9 +7,9 @@ watches are always in the same place.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{img/crops/topbar.png}
-  \caption{The top bar. Left: program identity and the panel and task modes. Centre: the
-           machine metrics. Right: panel link, message and alarm counters, frame rate and
-           clock.}
+  \caption{The top bar. Left: the brand, machine name, panel and task modes. Centre: the
+           program, its interlock and the machine metrics. Right: panel link, message and
+           alarm counters, frame rate and clock.}
   \label{fig:topbar}
 \end{figure}
 
@@ -19,19 +19,23 @@ column, shortcut pane, bottom bar -- is present on every page.}{fig:screen-main}
 \section{The top bar}
 
 \begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.0cm, style=nextline]
-  \item[LiNC] The program name, and a \state{SIM} badge when the session is a simulation.
-        The machine name comes from the profile.
+  \item[LiNC] The wordmark, or the profile's brand image when \texttt{[ui] logo}
+        names one. The machine name sits beside it, with a \state{SIM} badge when the
+        session is a simulation.
   \item[PANEL] The panel's mode selector position. Accent-coloured when valid, red when the
-        mode is unknown or invalid.
-  \item[TASK] The controller's own task mode. It follows the panel, but it is the
-        controller that decides.
-  \item[PROGRAM] The loaded program's file name, or \state{-{}-} when none is loaded.
+        mode is unknown or invalid. \state{TASK} beside it is the controller's own mode.
+  \item[PROGRAM] The loaded program's file name, or \state{-{}-} when none is loaded. A
+        long name is cut in the middle with an ellipsis; the whole name is on the hover.
+  \item[PROG OK] Whether the loaded program may start: \state{OK}, or \state{NOT OK} in
+        red. The hover names the blocking condition (chapter~\ref{ch:running}).
   \item[STATE] \state{IDLE}, \state{RUNNING} or \state{PAUSED}, with the colour that
         belongs to it.
   \item[TOOL] The tool in the spindle as the controller reports it.
   \item[SPINDLE] The measured spindle speed in revolutions per minute.
   \item[FEED] The programmed feed rate.
   \item[WORK] The active work coordinate system.
+  \item[EXT] The global \texttt{G92} shift, naming the axes it moves. Absent at zero, so a
+        session that does not use it keeps the bar's width (chapter~\ref{ch:tools}).
   \item[NET] The external link state (chapter~\ref{ch:power}).
 \end{description}
 
@@ -41,7 +45,7 @@ number to ask about when the interface feels slow.
 
 \begin{notebox}
   The counters are read-only. \state{MSG} counts the entries in the message log, \state{ALARM}
-  counts the errors among them. Neither is a button.
+  counts the warnings and errors among them. Neither is a button.
 \end{notebox}
 
 \section{The bottom bar}
@@ -56,34 +60,40 @@ number to ask about when the interface feels slow.
 
 Fields appear only when they have something to say:
 
-\begin{longtable}{L{3.6cm}L{9.2cm}}
+\begin{longtable}{L{4.0cm}L{8.8cm}}
   \toprule
   \textbf{Field} & \textbf{Meaning} \\
   \midrule
   \endhead
-  \state{LN 12/340 34\%} & The executing line, the line count and the program progress. \\
-  \state{HOMED} & Every axis is homed. A partly homed machine says \state{HOMED X} and
-        names the axes it already trusts. \\
-  \state{NOT HOMED} & No axis is homed. Motion commands are refused. \\
+  \state{LN 12/340 34\%} & The loaded line, the line count and the program progress, before
+        the first cycle start of the program. \\
+  \state{34\% CYCLE 0:01:12 / ~0:04:52} & Once the program has started: the progress,
+        the cycle time already run, and the modelled total. The estimate follows the
+        overrides and what the run has learned against the plan. \\
   \state{LIMIT X} & A limit switch is held. Motion is blocked and the axis is named. \\
   \state{TC T7 PENDING} & A manual tool change is waiting for confirmation. \\
-  \state{DTG Z +1.234} & Distance still to go on the axis that is moving. On the Program page
-        this becomes a full coordinate line for every axis. \\
+  \state{DTG Z +1.234} & Distance still to go on the axis that is moving. The field yields
+        to the program clock when a program is loaded, and to the coordinate line on the
+        Program page. \\
   \state{E-STOP ACTIVE} / \state{E-STOP OK} / \state{E-STOP ?} & The emergency-stop state, or
-        a question mark when the data is stale. \\
+        a question mark when the data is stale. On a machine whose stop chain is powered
+        from the cabinet, a profile with \texttt{[ui] estop\_unknown\_when\_cabinet\_off}
+        makes the switch-off read \state{?} instead of blaming a released mushroom. \\
   \state{MACHINE ON} / \state{MACHINE OFF} & Machine power. \state{MACHINE OFF} blinks: it is
         a fault, not a normal idle. \\
   \state{PROBE READY} / \state{PROBE TRIPPED} / \state{PROBE ?} & The wired probe input. The
         field is drawn only while the probe tool is in the spindle. \\
   \state{PROTECT ON} & The panel's program-protect switch is on. \\
   \state{OVR F100 R100 S100} & Feed, rapid and spindle override. \\
-  \state{LIMITS OVERRIDE ON} & Blinking. The limit switches are being ignored. \\
+  \state{LIMITS OVERRIDE ON} & Blinking. A limit-switch recovery has armed the override. \\
   \state{AUTO} & The panel mode, repeated here for a glance. \\
   \bottomrule
 \end{longtable}
 
-The bar carries no buttons. It is the one line that stays visible while a program runs, so
-every action on it is an action the operator did not intend.
+On the Program page the left-hand flow also carries the full coordinate line: every axis's
+work position, then the same axes with their distance to go. The bar carries no buttons. It
+is the one line that stays visible while a program runs, so every action on it is an action
+the operator did not intend.
 
 \section{Banners}
 
@@ -92,11 +102,17 @@ that must not be hidden:
 
 \begin{itemize}
   \item \state{EMERGENCY STOP ACTIVE — MOTION AND MACHINE ACTIONS BLOCKED}
+  \item \state{LIMIT SWITCH — X- — MOTION DISABLED.} with the \sbtn{RECOVER (Ctrl+I)}
+        action
   \item \state{LIMITS OVERRIDE ACTIVE — LIMIT SWITCHES ARE IGNORED}
   \item \state{PANEL OFFLINE — MACHINE ACTIONS BLOCKED}
   \item \state{PANEL MODE INVALID — FAILS CLOSED}
   \item \state{PROBE TRIPPED — …} with the \sbtn{RESET (ESC)} action
-  \item \state{PROTECT ON — EDITING LOCKED} on the pages that write
+  \item \state{PROTECT ON — EDITING LOCKED.} on the pages that write
+  \item \state{PROGRAM OUTSIDE MACHINE LIMITS AT LINE n (…) — CYCLE START IS BLOCKED}
+  \item \state{MACHINE CHECK REFUSED: … — CYCLE START IS BLOCKED} when the interpreter's
+        refusal names no line of the editor's own
+  \item \state{CYCLE START REFUSED — <reason>} after a press the gate turned down
   \item an external-change warning on Program when the file on disk changed under the
         buffer
 \end{itemize}
@@ -110,8 +126,8 @@ in the messages dialog, a count in the top bar and a red toast.
 \begin{itemize}
   \item A one-line strip above the bottom bar shows the newest entries, newest first. It
         disappears when the controller has said nothing.
-  \item \keycap{M} opens every message, full screen, with the time, severity, source, code
-        and text. \keycap{PgUp}/\keycap{PgDn} scroll, \keycap{Enter} and \keycap{Esc} close.
+  \item \keycap{M} opens every message, full screen: time, severity, source, code and
+        text. \keycap{PgUp}/\keycap{PgDn} scroll, \keycap{Enter} and \keycap{Esc} close.
   \item A status note lives for five seconds; an error lives for twelve, because the operator
         is still reading the console when it appears.
   \item Identical texts inside a one-second burst are one entry. A repeat after that window
@@ -131,7 +147,10 @@ in the messages dialog, a count in the top bar and a red toast.
   \midrule
   \endhead
   Machine & \keycap{F5}, or AUTO & Readout, toolpath, program card, feed and spindle, servo
-        load; the MDI pane in MDI mode. \\
+        load or CUT and TLO; the MDI pane in MDI mode. \\
+  MAIN (COORDS) & \keycap{F5} again, or \pbtn{MAIN} on MAIN in AUTO/MDI or on the Manual
+        page & The coordinate matrix: work coordinates, machine coordinates, distance to
+        go and tool offsets. \\
   Program & \keycap{F6}, or EDIT & G-code editor and toolpath in SPLIT or CODE. \\
   Files & \keycap{F6} again, or \chordtwo{Ctrl}{O} & USB media and the program
         directory. \\
@@ -139,14 +158,32 @@ in the messages dialog, a count in the top bar and a red toast.
   Offsets & \keycap{F8} & Work offsets and their preview. \\
   Touch probe & \keycap{F8} again & Probing categories, parameters, results. \\
   Manual & JOG, INC, MPG & Live toolpath and coordinates; the panel does the jogging. \\
-  Homing & HOME, PROG.HOME & Homing state and sequence; the panel does the homing. \\
-  Diagnostics & \chordtwo{Ctrl}{D} & Health, logs, HAL and NML detail. \\
+  Homing & HOME, PROG.HOME & Homing state per axis and the machine position; the panel does
+        the homing. \\
+  Diagnostics & \chordtwo{Ctrl}{D} & Health, logs, HAL and NML detail, and the optional turret
+        tab. \\
   G-code help & \chordtwo{Ctrl}{H} & Offline G-code reference. \\
   \bottomrule
 \end{longtable}
 
 The manual page and the homing page are \emph{mode-driven}: the panel selector opens them
 and leaving the selector position closes them again. They are not navigation rows.
+
+The Machine page has two faces. Pressing \keycap{F5} again -- or \pbtn{MAIN} -- on MAIN in
+AUTO or MDI swaps the axis readouts and the toolpath for the coordinate matrix; the Manual
+page answers the same press in JOG, INC and MPG (chapter~\ref{ch:modes}). The choice is a
+preference, so the next start opens the face the operator left, and EDIT and HOME keep the
+key's single meaning.
+
+\shot{img/ui/matrix.png}{MAIN's second face: work coordinates, machine coordinates, distance
+to go and tool offsets as one matrix, with the program card beside it. The WORK COORDINATES
+card takes the OFFSETS page's in-place edit in the manual modes.}{fig:matrix}
+
+The Diagnostics page has a tab strip of its own: \state{OVERVIEW}, \state{LOGS},
+\state{HAL / NML} and, on a profile with an ATC or turret and \texttt{[diagnostics]
+turret\_tab}, \state{TURRET / LIVE TOOL}. \chordtwo{Ctrl}{D} while the page is already in
+front moves to the next tab, and so does clicking the \textsf{DIAG} row again;
+\keycap{PgUp}/\keycap{PgDn} step the same list.
 
 \section{The G-code help}
 
@@ -180,6 +217,8 @@ and no software emergency stop. If a page appears to offer one of them, it is a 
   \item The Machine page's \state{RUNNING} / \state{PAUSED} / \state{STOP} word is the
         program card's status line, not a stop button.
   \item The progress bar has no click target.
-  \item The DRO cards print values; the editing fields that do accept numbers are on the
-        Tool and Offset pages and the probe parameter card.
+  \item The DRO cards print values. The editing fields that do accept numbers are the
+        Tool and Offset pages, the probe parameter card, and MAIN's WORK COORDINATES
+        matrix card in the manual modes -- which writes the active work system, exactly
+        as the Offsets page does.
 \end{itemize}

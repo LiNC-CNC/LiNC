@@ -1,0 +1,246 @@
+\chapter{Pahat, Offset, dan Ganti Pahat}
+\label{ch:tools}
+
+\section{Tabel pahat}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/tools.png}
+  \caption{Halaman Tools. Tabel adalah halamannya: tidak ada panel ganti terpisah
+           dan tidak ada panel changer. DRO sumbu di atasnya adalah bacaan, dan
+           baris pencarian menyaring tabel saat Anda mengetik.}
+  \label{fig:tools}
+\end{figure}
+
+Halaman Tools membaca dan menulis tabel pahat standar controller, berkas yang
+disebut \texttt{[EMCIO] TOOL\_TABLE} di INI mesin. Kolom berasal dari
+\texttt{TOOL\_TABLE\_COLUMNS} tabel itu sendiri, sehingga halaman menampilkan
+skema yang benar-benar dimiliki mesin.
+
+Di atas tabel, pahat saat ini dan pahat yang disiapkan disebut:
+\sbtn{CURRENT: T3}, \sbtn{PREPARED: T7}. Saat controller tidak memegang pahat
+tetapi LiNC mengingat pahat dari sesi terakhir, bilah bawah membaca
+\state{RESTORING Tn} selama memulihkannya. Kolom pocket hanya muncul pada mesin
+dengan changer otomatis; mesin dengan ganti manual menyembunyikannya. Baris DRO
+sumbu berada di atas tabel, seperti milik halaman Offsets: koordinat kerja besar,
+koordinat mesin redup di bawahnya. Itu bacaan -- tabel memiliki papan ketik di
+halaman ini.
+
+\begin{longtable}{L{3.2cm}L{9.6cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  Panah & Bergerak melalui tabel dan barisnya. Tabel mengambil papan ketik saat
+        halaman terbuka. \\
+  \keycap{Enter} & Sunting sel yang dipilih. Seluruh nilai dipilih.
+        \keycap{Enter} menulisnya; \keycap{Esc} memulihkan nilai sebelumnya. \\
+  \keycap{T} & Muat pahat pada baris yang dipilih: \texttt{Tn M6} dan
+        \texttt{G43 Hn} dalam satu perintah, sehingga kompensasi panjang berlaku
+        saat pergantian selesai. \\
+  \chordtwo{Ctrl}{T} & Ketik nomor pahat alih-alih memakai kursor ke barisnya.
+        \texttt{0} membongkar spindel. \\
+  \keycap{Z} & Buka dialog posisi pahat untuk pahat di spindel. \\
+  \chordtwo{Ctrl}{N} & Tambah baris dengan nomor pahat bebas berikutnya. \\
+  \keycap{D} & Duplikasi baris yang dipilih di bawah nomor bebas berikutnya. \\
+  \keycap{/} & Fokuskan baris pencarian. Baris menyaring nomor pahat, pocket,
+        deskripsi, dan tipe saat Anda mengetik; \keycap{Enter} mengembalikan
+        papan ketik ke tabel, \keycap{Esc} membersihkan kueri. \\
+  \keycap{Backspace} & Hapus baris yang dipilih setelah konfirmasi. \\
+  \keycap{S} & Jalankan satu sinkronisasi Loobric, bila mesin memiliki server
+        Loobric. \\
+  \bottomrule
+\end{longtable}
+
+\begin{itemize}
+  \item Menulis sel memuat ulang tabel ke controller dan menerapkan kembali
+        \texttt{G43} bila baris yang disunting adalah pahat di spindel.
+        Antarmuka menunggu sampai controller memublikasikan baris baru, sehingga
+        kompensasi tidak dapat berjalan terhadap tabel yang sedang digantinya.
+  \item Baris membaca \state{22 TOOLS}, atau \state{7 OF 22 TOOLS} saat kueri
+        aktif. Penyaringan mengubah apa yang digambar, bukan apa yang ditunjuk
+        kursor: \keycap{T}, \keycap{Z}, editor sel, dan dialog tetap bekerja pada
+        pahat di bawah kursor.
+  \item Pahat di spindel bertahan setelah restart. HMI mencatat pahat yang
+        dilaporkan controller, dan pada sesi baru memulihkannya dengan
+        \texttt{M61 Qn} dan \texttt{G43 Hn} setelah mesin hidup, homing, idle,
+        dan tidak diproteksi. Controller yang sudah melaporkan pahat menang.
+  \item Pahat probe dan pahat di spindel tidak dapat dihapus, dan nomor pahat
+        probe dilewati saat baris baru dibuat.
+  \item Kolom `Z' dan bidang panjang adalah satu offset dengan dua nama: salah
+        satu sel menulis keduanya.
+  \item Sel yang disunting berubah merah selama memegang nilai yang belum
+        dikirim.
+\end{itemize}
+
+\section{Dialog posisi pahat}
+
+\keycap{Z} membuka satu baris: \sbtn{SET <axis> POSITION}, entri, dan offset yang
+akan ditulis konfirmasi. Dialog menanyakan di mana pahat sekarang, dengan isian
+awal koordinat kerja yang dilaporkan controller, dan menulis offset pahat
+sehingga koordinat kerja membaca nilai yang dimasukkan.
+
+\begin{itemize}
+  \item \keycap{X}, \keycap{Y}, dan \keycap{Z} memilih koordinat mana yang
+        dimasukkan.
+  \item Entri \keycap{Z} memperbarui panjang pahat. \keycap{X} dan \keycap{Y}
+        memperbarui offset geometri dengan cara yang sama.
+  \item Entri menerima aritmetika: \texttt{-12.5} dan \texttt{10+2.5} keduanya
+        berfungsi.
+  \item Penulisan yang ditolak (mesin mati, berjalan, protect, panel offline)
+        membuat dialog tetap terbuka dan menyebut alasannya.
+\end{itemize}
+
+\section{Nomor pahat tanpa kursor}
+
+\chordtwo{Ctrl}{T} membuka dialog nomor pahat satu baris, terisi pahat di spindel
+dan seluruhnya terpilih, sehingga \keycap{Enter} saja memuat ulang pahat itu.
+
+Hanya nomor yang dimuat tabel, atau \texttt{0}, yang diterima. Penolakan menyebut
+masalahnya (\texttt{T7 is not in the tool table}, entri kosong, bukan angka) dan
+membuat dialog tetap terbuka.
+
+\section{Ganti pahat manual}
+
+Pada mesin dengan changer manual, \texttt{M6} berhenti sejenak untuk pergantian
+dan prompt muncul -- di setiap halaman, bukan hanya di Tools:
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.4cm, style=nextline]
+  \item[\sbtn{INSTALL}] Pahat yang akan dipasang di spindel.
+  \item[\sbtn{REMOVE}] Pahat yang akan dilepas, dengan deskripsinya.
+  \item[\sbtn{CONFIRM}] Satu-satunya tindakan. Mengonfirmasi bahwa pahat sudah
+        terpasang.
+\end{description}
+
+Prompt mengikuti permintaan controller dan tidak dapat ditutup. Mengonfirmasi
+adalah jabat tangan, bukan gerakan: diizinkan saat program berjalan atau dijeda,
+dan tidak memerlukan cycle start. Prompt menaikkan keluaran
+\halpin{linc.tool-change-confirm} yang dideklarasikan dan menahannya sampai
+controller menurunkan permintaannya sendiri, sehingga pulsa pendek tidak
+terlewat. Spindel dihambat selama seluruh pergantian: tombol spindel panel tidak
+melakukan apa pun dari permintaan sampai pengakuan, dan tidak ada yang terkunci
+untuk setelahnya.
+
+Sampai dikonfirmasi, bilah bawah menampilkan \state{TC T7 PENDING}.
+
+\begin{safetybox}
+  Periksa bahwa pahat terpasang dan terjepit sebelum mengonfirmasi. Controller
+  melanjutkan program segera setelah konfirmasi.
+\end{safetybox}
+
+\section{Pahat di spindel bertahan setelah restart}
+
+Controller memulai sesi baru dengan spindel kosong, bahkan saat sesi sebelumnya
+meninggalkan pahat di dalamnya. LiNC mengingat nomor pahat di berkas status di
+samping preferensinya dan memulihkannya dengan \texttt{M61 Qn} dan
+\texttt{G43 Hn} setelah mesin hidup, homing, idle, dan tidak diproteksi, serta
+pahat ada di tabel.
+
+Controller yang sudah melaporkan pahat menang; nomor yang diingat hanya digunakan
+saat controller melaporkan spindel kosong.
+
+\section{Sinkronisasi tabel pahat Loobric (opsional)}
+
+Mesin dengan server Loobric dapat menjaga tabel pahatnya selaras. Bila profil
+memiliki bagian \texttt{[loobric]}, halaman Tools menampilkan status sinkronisasi
+di kepalanya dan menerima \keycap{S} untuk sinkronisasi manual.
+
+\begin{center}
+\begin{tabular}{ll}
+  \toprule
+  \textbf{Status} & \textbf{Arti} \\
+  \midrule
+  \state{syncing...} & Sinkronisasi sedang berjalan. \\
+  \state{tool write waiting for idle} & Perubahan pahat lokal menunggu dikirim. \\
+  \state{server changes waiting for idle} & Server memiliki perubahan untuk dibawa masuk. \\
+  \state{not synced yet} & Belum ada yang dipertukarkan dalam sesi ini. \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Sinkronisasi menunggu mesin idle. Penulisan pahat yang dilakukan tepat sebelum
+memulai program dikirim saat mesin idle lagi, bukan di tengah pemotongan.
+\keycap{S} menolak dengan \state{Loobric sync waits for idle} saat program
+berjalan, aturan yang sama dengan sinkronisasi otomatis.
+
+\section{Offset kerja}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/offsets.png}
+  \caption{Halaman Offsets: baris DRO, kartu pergeseran EXT, sembilan sistem
+           koordinat kerja dengan rotasi, dan pratinjau yang digambar di ruang
+           mesin.}
+  \label{fig:offsets}
+\end{figure}
+
+Halaman Offsets memegang sembilan sistem koordinat kerja yang dinomori controller,
+\texttt{G54} sampai \texttt{G59.3}, masing-masing dengan kolom rotasi, ditambah
+offset pahat.
+
+\begin{itemize}
+  \item \textbf{Baris DRO} menampilkan koordinat kerja sistem aktif secara besar,
+        dengan koordinat mesin kecil di bawahnya. Nilai kerja disunting di tempat
+        dan menerima aritmetika; mengirimnya menulis posisi dengan
+        \texttt{G10 L20}, sehingga DRO membaca nilai yang Anda masukkan dan
+        offset bergerak menyesuaikan.
+  \item \textbf{\keycap{A}} menjadikan baris yang disorot sistem aktif tanpa
+        meninggalkan halaman. Controller memilihnya dengan blok MDI, dan
+        antarmuka memverifikasi indeks aktif yang dilaporkannya setelahnya.
+  \item \textbf{\keycap{X}}, \keycap{Y}, dan \keycap{Z} membuka DRO untuk sumbu
+        itu.
+  \item \textbf{\keycap{F8}} berlanjut ke tab probe; \keycap{Esc} kembali ke
+        sini.
+  \item \textbf{Pratinjau} digambar di ruang mesin dalam sistem kerja yang dipilih
+        program, sehingga benda kerja berada di tempat pemotongannya. Tombol
+        tampilan bekerja seperti di tempat lain (\chordtwo{Ctrl}{F10},
+        \chordtwo{Ctrl}{0}, \chordtwo{Ctrl}{B}, \chordtwo{Ctrl}{M},
+        \keycap{Ctrl}+panah, \mbox{\keycap{Ctrl}+\texttt{+}/\texttt{-}}).
+\end{itemize}
+
+\section{Pergeseran EXT (G92)}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/offsets-ext.png}
+  \caption{Halaman Offsets dengan pergeseran global aktif: satu kartu
+           \state{EXT X/Y/Z} per sumbu di bawah baris DRO, dan metrik
+           \state{EXT} di bilah atas.}
+  \label{fig:offsets-ext}
+\end{figure}
+
+Pergeseran global \texttt{G92} -- register yang sama yang ditulis \texttt{G52} --
+adalah satu kartu per sumbu di bawah baris DRO: \state{EXT X}, \state{EXT Y},
+\state{EXT Z}. Ini bukan offset kerja dan bukan baris per sistem: pergeseran ini
+menggerakkan kesembilan sistem sekaligus. Bidang memegang nilai offset, sehingga
+memasukkan 12,5 menjadikan pergeseran 12,5, dan tidak ada yang bergerak. Pada
+bubut, bidang X dibaca sebagai diameter, menyesuaikan DRO.
+
+\begin{itemize}
+  \item \chordtwo{Ctrl}{X}, \chordtwo{Ctrl}{Y}, dan \chordtwo{Ctrl}{Z} menyunting
+        kartu sumbu itu di tempat. \keycap{Enter} mengirim, \keycap{Esc} membuang
+        draf; panah dan \keycap{Home}/\keycap{End} tetap bersama kursor.
+  \item \keycap{0} membersihkan pergeseran pada setiap sumbu (\texttt{G92.1}).
+        \texttt{0} yang diketik di dalam bidang justru mengirim sumbu itu pada
+        nol.
+  \item HMI menurunkan koordinat \texttt{G92} dari posisi dan register yang
+        dilaporkan controller, dan melukis ulang dari apa yang dilaporkan
+        controller kembali. HMI tidak pernah menampilkan angka yang diketik
+        sebagai fakta. Sistem kerja yang dirotasi ditolak alih-alih didekati,
+        karena register tidak dapat diturunkan per sumbu dalam kerangka yang
+        tidak dimodelkan HMI.
+\end{itemize}
+
+Selama pergeseran tidak nol, bilah atas membawa metrik \state{EXT} di samping
+\state{WORK} yang menyebut sumbu yang digeser, kartu EXT berubah warna peringatan,
+dan kartu WORK COORDINATES matriks MAIN menandai lencananya
+\state{G54 · EXT}. Dalam gambar, pergeseran menggerakkan kerangka, bukan kepala
+pahat: jalur, pemeriksaan jangkauan, dan penanda titik nol kerja bergerak
+bersamanya. Jalannya probe ditolak selama pergeseran aktif, karena subrutin probe
+membatalkan register saat mulai.
+
+\begin{cautionbox}
+  Offset kerja menggerakkan program, bukan mesin. Pratinjau menunjukkan efeknya
+  sebelum Anda menjalankan apa pun: periksa di mana benda kerja berada setelah
+  suntingan, terutama setelah rotasi atau setelah pergeseran EXT.
+\end{cautionbox}

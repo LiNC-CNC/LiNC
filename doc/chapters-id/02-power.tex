@@ -1,0 +1,298 @@
+\chapter{Daya, Henti Darurat, dan Keselamatan}
+\label{ch:power}
+
+Mesin dinyalakan dan dimatikan dari panel. LiNC mengikuti: LiNC menampilkan
+status daya dan henti darurat di setiap halaman, dan memblokir tindakan yang
+mengubah mesin selama salah satunya melarang gerakan.
+
+\section{Kontrol daya}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\textwidth]{img/crops/power.png}
+  \caption{Kelompok daya: \textbf{ON} (menyala hijau saat daya mesin aktif),
+           \textbf{OFF}, dan tombol jamur henti darurat.}
+  \label{fig:power}
+\end{figure}
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.4cm, style=nextline]
+  \item[\pbtn{ON}] Menyalakan daya mesin dan meminta \emph{machine on} pada
+        controller. Drive dan keluaran diaktifkan. Lampu pada tombol menyala
+        hijau.
+  \item[\pbtn{OFF}] Mematikan daya mesin. LiNC mengakhiri sesinya ketika
+        controller melaporkan daya mesin telah turun.
+  \item[EMERGENCY STOP] Tombol jamur merah. Tombol mengunci saat ditekan dan
+        dilepas dengan memutarnya searah jarum jam. Lihat
+        bagian~\ref{sec:estop}.
+\end{description}
+
+Simulator dimulai dalam keadaan seperti kabinet nyata: henti darurat terkunci
+dan daya mati. Tidak ada yang bergerak sampai tombol jamur dilepas dan
+\pbtn{ON} ditekan. Ini disengaja: urutan penyalaan adalah bagian dari pelatihan.
+
+\section{Menyalakan}
+
+\begin{enumerate}
+  \item Periksa bahwa area kerja bersih, pelindung tertutup, dan tidak ada pahat
+        atau penjepit yang tertinggal di meja.
+  \item Lepaskan henti darurat: putar tombol jamur merah searah jarum jam sampai
+        muncul keluar.
+  \item Tekan \pbtn{ON}. Controller mengaktifkan drive.
+  \item Tunggu lampu \ledlit{leddamber} \state{READY} pada panel dan antarmuka
+        menampilkan \state{MACHINE ON} di bilah bawah.
+  \item Lakukan homing sumbu (bab~\ref{ch:modes}). Lencana pada halaman Homing
+        menyatakan apakah controller memiliki referensi yang valid untuk setiap
+        sumbu, dan tidak ada program yang akan dimulai sampai semua sumbu
+        di-homing.
+  \item Muat program (bab~\ref{ch:running}), periksa, lalu jalankan dari panel.
+\end{enumerate}
+
+\begin{notebox}
+  LiNC tidak menyalakan mesin dan tidak melakukan homing. Keduanya tindakan
+  panel, yang terhubung ke controller melalui HAL mesin. LiNC melaporkan
+  statusnya.
+\end{notebox}
+
+\section{Henti darurat}
+\label{sec:estop}
+
+\begin{safetybox}
+  Henti darurat menghentikan semua gerakan sumbu, spindel, dan cairan pendingin
+  segera. Jaga agar tetap terjangkau. Jangan pernah melewatinya, dan jangan
+  pernah mengakali mesin yang tidak mau keluar dari status henti darurat.
+\end{safetybox}
+
+Perilaku pada controller ini:
+
+\begin{itemize}
+  \item \textbf{Menekan} tombol jamur mengunci masukan panel. Controller masuk
+        ke henti darurat, drive dinonaktifkan, dan gerakan berhenti. LiNC
+        menampilkan spanduk merah
+        \state{EMERGENCY STOP ACTIVE — MOTION AND MACHINE ACTIONS BLOCKED} di
+        setiap halaman, dan bilah bawah membaca \state{E-STOP ACTIVE}.
+  \item \textbf{Melepas} tombol jamur menghapus kunci dan meminta controller
+        keluar dari henti darurat. Ini \emph{tidak} menyalakan daya mesin: itu
+        tekanan \pbtn{ON} yang terpisah. Pemisahan ini disengaja, sehingga
+        melepas tombol jamur tidak dapat menyalakan mesin.
+  \item Setelah dilepas, tekan \pbtn{ON} lagi bila daya turun, periksa
+        \state{READY}, dan periksa status homing sebelum melanjutkan.
+\end{itemize}
+
+\begin{cautionbox}
+  Henti darurat menghentikan program di tengah blok. Sebelum memulai ulang,
+  periksa posisi pahat dan sisa jalur. Gunakan single block dan override feed
+  yang dikurangi untuk blok-blok pertama setelah pemulihan.
+\end{cautionbox}
+
+\section{Mematikan}
+
+\begin{enumerate}
+  \item Selesaikan atau hentikan program yang berjalan (\pbtn{CYCLE STOP} pada
+        panel).
+  \item Bongkar program dengan \chordtwo{Ctrl}{U} pada halaman Program bila Anda
+        sudah selesai (bagian~\ref{sec:unload}).
+  \item Tekan \pbtn{OFF}. Controller mematikan sistem dan LiNC mengakhiri
+        sesinya.
+\end{enumerate}
+
+\begin{cautionbox}
+  Jangan memutus sakelar utama saat program berjalan. Gunakan \pbtn{OFF} lebih
+  dulu, agar controller dapat berhenti dalam keadaan yang terdefinisi.
+\end{cautionbox}
+
+LiNC menolak keluar normal (\chordtwo{Ctrl}{Q}) saat program berjalan atau sumbu
+bergerak. Kehilangan daya mesin adalah satu-satunya kasus ketika sesi berakhir
+tanpa syarat, karena controller memang akan mati.
+
+\section{Program protect}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.24\textwidth]{img/crops/protect.png}
+  \caption{Sakelar kunci \textbf{PROGRAM PROTECT}. \texttt{OFF} adalah posisi
+           kerja; \texttt{ON} mengunci setiap penulisan.}
+  \label{fig:protect}
+\end{figure}
+
+Sakelar kunci panel adalah otoritas. Selama aktif, LiNC tidak dapat:
+
+\begin{itemize}
+  \item menyunting buffer program atau menyimpannya,
+  \item menulis offset, baris pahat, atau panjang pahat,
+  \item menyalin atau mengimpor berkas ke direktori program,
+  \item menerapkan hasil probe ke offset kerja.
+\end{itemize}
+
+Layar menampilkan spanduk \state{PROTECT ON — EDITING LOCKED} pada halaman yang
+melakukan penulisan, dan bidang \state{PROTECT ON} di bilah bawah. Membaca,
+memuat, dan menjalankan program tetap dapat dilakukan: protect memblokir
+penulisan, bukan melihat.
+
+\begin{notebox}
+  Protect gagal tertutup. Jika status sakelar tidak diketahui atau data panel
+  basi, LiNC menganggap protect \emph{aktif}. Setiap penulisan memeriksanya lagi
+  di backend; nilai yang diambil layar sebelumnya tidak cukup.
+\end{notebox}
+
+Suntingan yang belum disimpan tidak dibuang saat protect diaktifkan. Buffer
+tetap ada, mempertahankan penanda kotor, dan menjadi hanya-baca sampai sakelar
+kembali ke \texttt{OFF}.
+
+\section{Pemulihan sakelar batas}
+\label{sec:limitrecovery}
+
+Jika sebuah sumbu berdiri pada sakelar batas keras, controller menonaktifkan
+gerakan dan menolak setiap permintaan jog dan homing. Tombol jog panel ditolak,
+dan mesin tidak dapat begitu saja dinyalakan kembali: HMI adalah jalan
+keluarnya. Trip memunculkan spanduk yang menyebut sumbu dan sisinya serta
+membawa tindakan \sbtn{RECOVER (Ctrl+I)}. \chordtwo{Ctrl}{I} membuka dialog yang
+sama dari halaman mana pun, dan \keycap{O} biasa membukanya pada halaman Manual.
+
+Dialog menawarkan tiga pilihan:
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.4cm, style=nextline]
+  \item[\sbtn{RECOVER}] Mengaktifkan override batas controller, mengaktifkan
+        gerakan, dan mengirim satu jog terbatas menjauhi sisi yang terkena:
+        5\,mm pada 5\,mm/s, diulang hingga empat langkah (20\,mm). Dialog
+        mengaktifkan ulang dan mengaktifkan gerakan untuk setiap langkah dan
+        berhenti begitu sakelar bersih.
+  \item[\sbtn{ASSIST}] Mengaktifkan override dan mengaktifkan gerakan, lalu Anda
+        menahan tombol jog pada panel ke arah yang disebut dialog. Dialog
+        mengaktifkan ulang setelah setiap jog, karena LinuxCNC menghapus mask
+        saat gerakan berakhir.
+  \item[\sbtn{STOP} / \sbtn{CANCEL}] Stop membatalkan upaya; Cancel mengambil
+        papan ketik pada frame pertama, sehingga \keycap{Enter} refleks tidak
+        pernah melakukan pemulihan.
+\end{description}
+
+Kedua tindakan ditolak kecuali sakelar kabinet tidak mati, henti darurat sudah
+dilepas, panel aktif dan berada di JOG, INC, atau MPG, tidak ada program yang
+berjalan atau dijeda, spindel berhenti, tidak ada trip probe yang terkunci,
+tidak ada sumbu yang sedang di-homing, tidak ada ganti pahat yang tertunda, dan
+tepat sumbu yang disebut berada pada batas. Sakelar yang masih terkena setelah
+empat langkah dilaporkan, dan mesin dibiarkan nonaktif.
+
+Pemulihan tidak pernah melakukan homing sumbu. Pemulihan membersihkan sakelar
+agar mode HOME dapat berjalan.
+
+\begin{cautionbox}
+  Selama override aktif, sakelar batas diabaikan dan mesin dapat digerakkan
+  melewatinya. Layar menampilkan \state{LIMITS OVERRIDE ON} yang berkedip di
+  bilah bawah dan spanduk
+  \state{LIMITS OVERRIDE ACTIVE — LIMIT SWITCHES ARE IGNORED}. Gunakan RECOVER
+  atau ASSIST hanya untuk keluar, lalu tinggalkan sumbu jauh dari sakelar.
+\end{cautionbox}
+
+\section{Panel offline dan mode tidak valid}
+
+LiNC membaca panel melalui layanan panel. Dua kegagalan ditampilkan sebagai
+spanduk dan keduanya gagal tertutup:
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=4.2cm, style=nextline]
+  \item[\state{PANEL OFFLINE}] Tidak ada data panel terkini. Tindakan yang
+        mengubah mesin diblokir, dan titik \state{PANEL} di bilah atas berubah
+        merah.
+  \item[\state{PANEL MODE INVALID}] Pemilih mode melaporkan nol atau lebih dari
+        satu posisi. LiNC tidak menebak: mode terbaca \state{UNKNOWN} dan
+        tindakan yang bergantung pada mode ditolak sampai posisi yang valid
+        tiba.
+\end{description}
+
+Henti darurat perangkat keras independen dari keduanya. Henti darurat tetap
+bekerja bahkan saat layanan panel mati, karena terhubung di HAL mesin.
+
+\section{Interlok tautan eksternal}
+\label{sec:interlock}
+
+Pada mesin yang satu-satunya tautan jaringan eksternalnya adalah WiFi, LiNC
+dapat menahan tautan itu mati selama mesin dapat bergerak. Asosiasi WiFi,
+interupsi driver, dan ledakan paket semuanya memakan realtime, dan tidak satu
+pun dibutuhkan saat program berjalan.
+
+\begin{notebox}
+  Interlok hanya menyentuh tautan eksternal yang disebut dalam profil. Fieldbus
+  internal mesin tidak pernah disentuh.
+\end{notebox}
+
+\textbf{Kapan diaktifkan.} Tautan ditahan mati selama program termuat atau panel
+berada di \texttt{MDI}. Tautan dilepas saat tidak ada yang termuat dan tidak ada
+blok MDI yang sedang disiapkan. Ini adalah aktif-saat-niat, bukan
+aktif-saat-gerak: program termuat yang dijeda tetap menahan tautan, karena
+program itu dapat dilanjutkan.
+
+\textbf{Bidang \state{NET}.} Bilah atas selalu menampilkan status tautan:
+
+\begin{center}
+\begin{tabular}{llp{7.2cm}}
+  \toprule
+  \textbf{Nilai} & \textbf{Warna} & \textbf{Arti} \\
+  \midrule
+  \state{DOWN} & hijau & Tautan mati. Ini keadaan yang diinginkan interlok saat aktif. \\
+  \state{UP}   & redup & Tautan hidup, tanpa gerakan program. Normal saat menyiapkan. \\
+  \state{UP}   & kuning & Tautan hidup \emph{dan} program bergerak. Satu-satunya keadaan yang perlu diperhatikan. \\
+  \state{MEAS} & aksen & Pengukuran tautan sedang berjalan. \\
+  \state{?}    & kuning & Status tidak diketahui atau basi. Gagal tertutup. \\
+  \state{OFF}  & redup & Tidak ada interlok yang dikonfigurasi di profil ini. \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Kuning sengaja dicadangkan untuk gerakan program. Jog dan homing membiarkan
+tautan hidup secara desain, dan mewarnai setiap jog persiapan dengan kuning akan
+melatih operator mengabaikan satu warna yang penting.
+
+\textbf{Melepas tautan.} Tekan \chordtwo{Ctrl}{U} pada halaman Program. LiNC
+menutup program di controller, mereset interpreter, membaca ulang nama program,
+dan baru kemudian melaporkan keberhasilan. Bidang \state{NET} kembali ke
+\state{UP} dalam beberapa detik, setelah radio berasosiasi dan ada rute default.
+Pesan singkat menyatakan \state{UNLOAD REQUESTED — WATCH NET}.
+
+\begin{cautionbox}
+  Membiarkan program termuat akan menahan tautan tetap mati, dan tautan adalah
+  satu-satunya jalan masuk jarak jauh ke mesin. Jika Anda memerlukan akses jarak
+  jauh saat tidak memotong, bongkar program terlebih dahulu. Profil yang harus
+  menjaga tautan tetap hidup dapat menyetel \texttt{keep\_up = true} di
+  \texttt{[network]}.
+\end{cautionbox}
+
+Jika tautan hidup saat program termuat, perintah yang akan memulai gerakan --
+termasuk CYCLE START -- ditolak dengan \state{NETWORK BUSY} alih-alih dikirim.
+
+\section{Trip probe}
+
+Jika masukan probe naik selama gerakan yang bukan probing, controller
+membatalkan gerakan dan melaporkan kesalahan operator. LiNC memperlakukannya
+sebagai kesalahan terkunci, bukan pesan yang lewat:
+
+\begin{itemize}
+  \item Spanduk merah membawa teks controller sendiri di setiap halaman,
+        misalnya \state{PROBE TRIPPED — … — MACHINE SWITCHED OFF. MOTION AND MDI
+        BLOCKED. RESET (ESC) TO CLEAR.}
+  \item Mesin dimatikan melalui \halpin{linc.machine-off}, sehingga panel juga
+        tidak dapat melakukan jog ke probe. Ada satu pengecualian: trip yang
+        muncul saat program dijeda dan tidak ada yang bergerak membiarkan mesin
+        tetap hidup, karena tidak ada yang perlu dihentikan.
+  \item MDI, probe, ganti pahat, parameter jog, dan penulisan tabel gagal
+        tertutup sampai trip dibersihkan.
+  \item \keycap{Esc} (atau \sbtn{RESET} pada spanduk) membersihkannya, dari
+        halaman mana pun. Itu mengirim reset controller yang menghapus kesalahan
+        gerakan. Menyalakan ulang setelahnya memerlukan \pbtn{ON} yang baru.
+\end{itemize}
+
+\section{Aturan keselamatan, singkat}
+
+Penafian keselamatan dan tanggung jawab yang berlaku untuk perangkat lunak ini
+dicetak di bagian depan manual ini, sebelum daftar isi.
+
+\begin{safetybox}
+  \begin{itemize}
+    \item Panel adalah satu-satunya tempat gerakan mesin dimulai. Jangan mencari
+          jog atau tombol siklus di layar.
+    \item Lepaskan henti darurat, lalu tekan \pbtn{ON}: dua tindakan terpisah.
+    \item Jangan pernah membiarkan override batas aktif; pemulihan hanya
+          mengaktifkannya untuk satu langkah terbatas atau jog berbantuan.
+    \item Jangan pernah menjalankan program yang menunjukkan jalur merah di luar
+          selubung mesin tanpa mengetahui sebabnya.
+    \item Bongkar program sebelum mengandalkan tautan jaringan.
+  \end{itemize}
+\end{safetybox}

@@ -12,8 +12,9 @@ interface therefore does not take the panel away, and the interface never opens 
 port.
 
 \begin{notebox}
-  The interface cannot write a \halpin{cnc\_panel.*} pin. It writes only its own seven
-  declared outputs, and \halpin{net-safe} is the only one that reaches machine logic.
+  The interface cannot write a \halpin{cnc\_panel.*} pin. It writes only its own eight
+  declared outputs, and \halpin{net-safe}, \halpin{linc.machine-off} and
+  \halpin{linc.program-ok} are the ones that reach machine logic.
 \end{notebox}
 
 \shot{img/ui/panel.png}{The simulated operator panel, mill face. A physical panel carries
@@ -44,7 +45,8 @@ is a fault: LiNC shows \state{PANEL MODE INVALID} and refuses mode-dependent act
   \midrule
   \endhead
   EDIT & Manual mode, editing allowed & Opens Program in the \sbtn{CODE} layout and focuses
-         the editor. Saving is allowed only here. \\
+         the editor. The loaded program saves only here; a prepared program has its
+         own gate (chapter~\ref{ch:running}). \\
   AUTO & Automatic mode & Brings the Machine page forward. Cycle start then belongs to the
          panel. \\
   MDI  & Manual data input & Opens the Machine page with the MDI pane in place of the program
@@ -105,19 +107,25 @@ spindle percentages in its \sbtn{FEED / SPINDLE} card.
 \end{figure}
 
 \begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.1cm, style=nextline]
-  \item[\pbtn{CYCLE START}] Starts the loaded program. The controller gates it: machine on,
-        no emergency stop, axes homed, interpreter idle, and the panel in AUTO. LiNC does
-        not issue it and cannot issue it.
-  \item[\pbtn{CYCLE STOP}] Stops the program and stops motion.
+  \item[\pbtn{CYCLE START}] Starts or resumes the loaded program. The key is the panel's,
+        but LiNC reads the press, checks the run gate and sends the run to the
+        controller. A press the gate refuses sends nothing and raises
+        \state{CYCLE START REFUSED — <reason>}. The top bar shows the same answer as
+        \state{PROG OK}.
+  \item[\pbtn{CYCLE STOP}] Stops the program and stops motion. This one stays a panel
+        action: the interface neither sees nor forwards it.
   \item[Axis keys] Jog in JOG and INC, home in HOME, and send the program-zero block in
         PROG.HOME, all according to the mode selector and the machine's HAL wiring.
   \item[\pbtn{RAPID}] With an axis key, jogs at rapid rate; in HOME it starts homing all
         axes; in PROG.HOME it sends the all-axes program-zero block.
 \end{description}
 
-The axis lamps light for the axes the controller reports. The alarm lamps report machine
-conditions (machine ready, run, and the machine's own alarm set). \state{READY} follows
-machine power and an idle or paused program.
+The axis lamps light for the axes the controller reports. The jog cross carries a
+direction LED per axis: in HOME and PROG.HOME the whole cross and \pbtn{RAPID}
+light, because there the arrows pick the axis; in AUTO they follow the direction
+the program commands, so the panel shows which way the machine is moving. The
+alarm lamps report machine conditions (machine ready, run, and the machine's own
+alarm set). \state{READY} follows machine power and an idle or paused program.
 
 \section{The displays}
 
@@ -138,7 +146,7 @@ machine power and an idle or paused program.
 \end{itemize}
 
 The interface writes \halpin{linc.status-display} and the machine's post-GUI HAL maps it to
-the display. This is one of the seven declared outputs.
+the display. This is one of the eight declared outputs.
 
 \section{The machine function keys}
 

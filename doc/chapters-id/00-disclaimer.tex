@@ -1,0 +1,112 @@
+\chapter*{Penafian Keselamatan dan Tanggung Jawab}
+\markboth{Penafian Keselamatan dan Tanggung Jawab}{}
+
+\textbf{Baca ini sebelum Anda menggunakan LiNC pada mesin.}
+
+LiNC mengendalikan mesin CNC dan peralatan lain yang berpotensi berbahaya. Dengan
+menggunakan perangkat lunak ini, Anda menyatakan dan menyetujui hal-hal berikut.
+
+\begin{safetybox}
+  Mesin CNC bergerak cepat dan dengan gaya yang besar. Mesin dapat menghimpit dan
+  menjepit, melemparkan pahat yang patah dan serpihan benda kerja, spindel dapat
+  memicu kebakaran, instalasi listriknya berbahaya, dan pemotongan menghasilkan
+  kebisingan serta debu. Jangan mengoperasikan peralatan CNC kecuali Anda terlatih
+  dan kompeten untuk melakukannya.
+\end{safetybox}
+
+\section*{Tanpa jaminan}
+
+PERANGKAT LUNAK INI DISEDIAKAN ``SEBAGAIMANA ADANYA'', TANPA JAMINAN APA PUN,
+BAIK TERSURAT MAUPUN TERSIRAT, TERMASUK JAMINAN KELAYAKAN UNTUK DIPERDAGANGKAN,
+KESESUAIAN UNTUK TUJUAN TERTENTU, DAN TIDAK ADANYA PELANGGARAN HAK. PERANGKAT
+LUNAK INI DAPAT MENGANDUNG CACAT, KESALAHAN, ATAU KERUSAKAN YANG DAPAT
+MENYEBABKAN KERUSAKAN PERALATAN, KERUSAKAN PROPERTI, CEDERA PRIBADI, ATAU
+KEMATIAN.
+
+\section*{Tanpa tanggung jawab}
+
+DALAM KEADAAN APA PUN, PARA PENULIS, PEMEGANG HAK CIPTA, ATAU KONTRIBUTOR TIDAK
+BERTANGGUNG JAWAB ATAS KLAIM, KERUSAKAN, ATAU KEWAJIBAN LAIN APA PUN, BAIK
+DALAM TINDAKAN KONTRAK, PERBUATAN MELAWAN HUKUM, MAUPUN LAINNYA, YANG TIMBUL
+DARI, BERKAITAN DENGAN, ATAU SEHUBUNGAN DENGAN PERANGKAT LUNAK INI ATAU
+PENGGUNAANNYA, TERMASUK NAMUN TIDAK TERBATAS PADA:
+
+\begin{itemize}
+  \item cedera pribadi atau hilangnya nyawa;
+  \item kerusakan mesin, perkakas, benda kerja, atau properti lain;
+  \item hilangnya data atau hasil pekerjaan;
+  \item hilangnya usaha atau keuntungan;
+  \item kerusakan langsung, tidak langsung, insidental, khusus, contoh, atau
+        konsekuensial apa pun.
+\end{itemize}
+
+\section*{Tanggung jawab Anda}
+
+ANDA SEPENUHNYA BERTANGGUNG JAWAB ATAS:
+
+\begin{enumerate}
+  \item \textbf{Tindakan keselamatan}: tombol henti darurat, pelindung, interlok,
+        dan peralatan pelindung yang disyaratkan oleh standar keselamatan yang
+        berlaku.
+  \item \textbf{Pengujian dan validasi}: membuktikan suatu program di tempat yang
+        aman sebelum menjalankannya pada peralatan produksi.
+  \item \textbf{Pengawasan}: tidak pernah meninggalkan mesin CNC yang sedang
+        berjalan tanpa pengawasan.
+  \item \textbf{Kepatuhan}: hukum, peraturan, dan standar yang berlaku di tempat
+        mesin dipasang.
+  \item \textbf{Tinjauan profesional}: meminta insinyur atau profesional
+        keselamatan memeriksa instalasi sebelum digunakan dalam aplikasi kritis.
+  \item \textbf{Penilaian risiko}: memahami risiko mesin dan mengambil tindakan
+        pencegahan yang diperlukan.
+  \item \textbf{Perawatan}: menjaga mesin dan perangkat keselamatannya dalam
+        kondisi kerja yang aman.
+\end{enumerate}
+
+\section*{Perangkat keras, bukan perangkat lunak}
+
+Tombol henti darurat, pelindung, interlok pintu, sakelar batas, dan rangkaian
+keselamatan mesin itu sendiri adalah perangkat keras. Semuanya harus tetap
+berfungsi dan independen dari perangkat lunak ini, dan tidak boleh dilewati.
+LiNC tidak dapat melihat semua yang dilakukan mesin, tidak dapat mencegah setiap
+kesalahan pemrograman, dan interloknya (termasuk interlok jaringan) adalah fitur
+kenyamanan, bukan fungsi keselamatan.
+
+\section*{Tanpa jaminan dukungan}
+
+LiNC disediakan secara sukarela. Para penulis tidak berkewajiban memberikan
+dukungan, pembaruan, perbaikan bug, atau bantuan apa pun.
+
+\section*{Penerimaan risiko}
+
+DENGAN MENGGUNAKAN PERANGKAT LUNAK INI, ANDA SECARA TEGAS MENGAKUI DAN MENERIMA
+SELURUH RISIKO YANG TERKAIT DENGAN PENGGUNAANNYA. Jika Anda tidak menyetujui
+ketentuan ini, jangan gunakan perangkat lunak ini.
+
+\section*{Berlaku, penerimaan, dan batasan}
+
+Pemuatan pertama menampilkan pemberitahuan ini dan meminta persetujuan. Jawaban
+dicatat, bersama versi pemberitahuan, dalam berkas preferensi profil
+(\texttt{\textasciitilde/.config/linc/}\allowbreak
+\texttt{<profile>.preferences.toml}). Opsi baris
+perintah \texttt{--accept-safety-notice} mencatat persetujuan yang sama tanpa
+dialog, untuk penyediaan dan kios. Ketika pemberitahuan berubah, versinya ikut
+berubah dan dialog akan menanyakan sekali lagi.
+
+Tidak ada bagian di sini yang menghapus atau membatasi tanggung jawab yang tidak
+dapat dihapus atau dibatasi oleh hukum yang berlaku. Secara khusus, tanggung
+jawab atas kesengajaan, kelalaian berat, cedera pada kehidupan, tubuh, atau
+kesehatan, serta tanggung jawab berdasarkan hukum tanggung jawab produk yang
+wajib tetap berlaku.
+
+\section*{Lisensi}
+
+LiNC dilisensikan di bawah GNU General Public Licence, versi 2 atau lebih baru
+(\texttt{GPL-2.0-or-later}). Teks lengkapnya ada di berkas \texttt{LICENSE} di
+akar repositori; pernyataannya ada di \texttt{Cargo.toml} dan catatan
+pengemasannya di \texttt{debian/copyright}.
+
+\begin{notebox}
+  Pemberitahuan ini bukan nasihat hukum. Jika Anda menggunakan LiNC secara
+  komersial, di lingkungan yang diatur, atau di tempat kegagalannya dapat
+  melukai seseorang, mintalah tinjauan atas ketentuannya sebelum commissioning.
+\end{notebox}

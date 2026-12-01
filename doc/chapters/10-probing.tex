@@ -8,8 +8,9 @@ reimplemented -- the Probe Basic G-code routines ship with LiNC and run as they 
 Probing is available on a mill profile with a probe configured. On the Offsets page, \keycap{F8}
 moves into the probe tabs.
 
-\shot{img/ui/probe.png}{The probe page: editable DRO and parameters on the left, the routine
-matrix in the centre, the probe and results on the right.}{fig:probe}
+\shot{img/ui/probe.png}{The probe page: the editable DRO, the parameters and the last
+results on the left, the illustrated routines in the centre, the probe symbol on the
+right.}{fig:probe}
 
 \section{The tabs}
 
@@ -20,17 +21,19 @@ matrix in the centre, the probe and results on the right.}{fig:probe}
   \midrule
   \state{OUTSIDE CORNERS} & X/Y faces and corners from outside the part \\
   \state{INSIDE CORNERS} & Faces and corners from inside a pocket \\
-  \state{BOSS AND POCKET} & Round and rectangular bosses and pockets: width, centre, diameter \\
-  \state{RIDGE AND VALLEY} & Ridges, valleys and their centres \\
+  \state{BOSS + POCKET} & Round and rectangular bosses and pockets: width, centre, diameter \\
+  \state{RIDGE + VALLEY} & Ridges, valleys and their centres \\
   \state{EDGE ANGLE} & The angle of an edge, and applying it as a work rotation \\
   \state{CALIBRATE} & Probe calibration: round and square boss and pocket, offsets, reset \\
-  \state{PROBE HELP} & The Probe Basic help text, page by page \\
+  \state{HELP} & The Probe Basic help text, page by page \\
   \bottomrule
 \end{tabular}
 \end{center}
 
-\keycap{F8} moves to the next tab and \keycap{PgUp}/\keycap{PgDn} cycle them; \keycap{Esc}
-returns to Offsets. The tabs are indicators, not buttons, and take no keyboard focus.
+\keycap{F8} moves to the next tab, and the strip names the one it will show.
+\keycap{PgUp}/\keycap{PgDn} cycle them too; \keycap{Esc} returns to Offsets. The tabs
+are clickable: a click selects the tab and clears the routine chosen on the old one. They
+take no keyboard focus.
 
 \section{The page}
 
@@ -42,13 +45,15 @@ returns to Offsets. The tabs are indicators, not buttons, and take no keyboard f
   \item \textbf{Below it:} the parameter card, with the probe tool, the fast, slow and
         traverse feed rates, the maximum X/Y and Z distance, the clearances, the extra depth,
         the edge width and the diameter hints. Arithmetic is accepted, as in the offset cells.
+  \item \textbf{Below the parameters:} the results of the last run, as named slots.
   \item \textbf{Centre:} the illustrated routines of the selected tab. \keycap{1} to
-        \keycap{9} highlight a routine. \keycap{Enter} runs it.
-  \item \textbf{Right:} the probe symbol and the results of the last run.
+        \keycap{9} highlight a routine, and a click on its card selects it. \keycap{Enter}
+        runs it.
+  \item \textbf{Right:} the probe symbol and its input lamp.
 \end{itemize}
 
-No routine is selected when the page opens or a tab changes. A number key is the only way to
-select one; \keycap{Enter} before that reports that a routine must be selected.
+No routine is selected when the page opens or a tab changes. A number key or a click on the
+card selects one; \keycap{Enter} before that reports that a routine must be selected.
 
 \begin{tipbox}
   The keys that matter are listed in the pane under the navigation column: \state{PROBE KEYS}
@@ -79,6 +84,8 @@ A run requires:
   \item machine power on and every axis homed,
   \item the probe tool in the spindle,
   \item an idle interpreter and no active program,
+  \item no global EXT shift: the probe subroutines cancel \texttt{G92} as they start, so a
+        run with a shift set is refused rather than quietly moving the part's frame,
   \item valid parameters.
 \end{itemize}
 

@@ -87,8 +87,10 @@ machine log.
 \section{The G-code editor}
 
 Turn the selector to \textbf{EDIT}. The Program page opens in the \sbtn{CODE} layout with the
-editor focused and editable. The panel's selector is the authority: outside EDIT the buffer
-is read-only, whatever page is in front.
+editor focused and editable. The panel's selector is the authority for the loaded program:
+outside EDIT the loaded buffer is read-only, whatever page is in front. A prepared program
+answers a different gate -- the panel link and PROTECT -- because the controller does not
+hold it (chapter~\ref{ch:running}).
 
 \begin{itemize}
   \item \textbf{Layout.} \keycap{F10} toggles SPLIT and CODE. SPLIT is for reading a program
@@ -126,6 +128,10 @@ space gets one space in front of it, so \texttt{G1X10} arrives as \texttt{G1 X10
 \texttt{X10G0} as \texttt{X10 G0}. Nothing is inserted inside a comment or an expression, and
 nothing at all when text is pasted.
 
+Every block-level fault is marked as it appears, and \chordtwo{Ctrl}{PageDown} /
+\chordtwo{Ctrl}{PageUp} walk the marks (chapter~\ref{ch:running}). The editor is not a
+linter: a fault never rewrites the text.
+
 \subsection*{Saving}
 
 Saving is explicit. There is no autosave. A save is allowed only when:
@@ -133,7 +139,8 @@ Saving is explicit. There is no autosave. A save is allowed only when:
 \begin{itemize}
   \item the panel is in \textbf{EDIT},
   \item the interpreter is idle,
-  \item program protect is off.
+  \item program protect is off,
+  \item the panel link is up.
 \end{itemize}
 
 A buffer that has no file yet asks for a name. The dialog shows the program directory, appends
@@ -141,11 +148,16 @@ the configured G-code extension when the name has none, refuses a name that alre
 keeps the buffer on that path for later saves.
 
 After writing, the controller is given the saved file again, so AUTO runs the text you saved,
-not the copy the interpreter opened before the edit.
+not the copy the interpreter opened before the edit. The controller's own interpreter is
+asked about the saved text at the same time: a refusal does not undo the write -- the write
+is the operator's decision -- but it shuts the program interlock and reports \state{SAVED —
+<reason>}, so the next CYCLE START is refused until the fault is fixed.
 
 \begin{cautionbox}
-  Protect and a running program both refuse a save. The unsaved-changes dialog greys
-  \sbtn{SAVE} and names the blocking condition instead of letting the key do nothing.
+  Protect and a running program both refuse a save of the loaded program. The
+  unsaved-changes dialog greys \sbtn{SAVE} and names the blocking condition instead of
+  letting the key do nothing. The prepared document is a file-only save and keeps its own
+  gate (chapter~\ref{ch:running}).
 \end{cautionbox}
 
 \subsection*{Unsaved changes}
@@ -154,7 +166,8 @@ The buffer is protected against being lost by accident:
 
 \begin{itemize}
   \item Leaving Program, opening another file or quitting with a dirty buffer raises a
-        confirmation.
+        confirmation. A dirty prepared buffer is asked about first, so a question about
+        the loaded program cannot hide it.
   \item \sbtn{DISCARD} really drops the buffer: it is reloaded from the loaded program, or
         emptied when nothing is loaded, before the destination is entered.
   \item Leaving EDIT with a dirty buffer warns that AUTO can only start the loaded file, and
@@ -163,5 +176,6 @@ The buffer is protected against being lost by accident:
         switch is off.
 \end{itemize}
 
-While a program runs the editor is read-only and scrolls to the executing line. The controller
-runs its own copy; editing the buffer mid-run was never going to change the cut.
+While a program runs the loaded program's editor is read-only and scrolls to the executing
+line. The controller runs its own copy; editing the buffer mid-run was never going to change
+the cut. The prepared document is another file and stays editable.

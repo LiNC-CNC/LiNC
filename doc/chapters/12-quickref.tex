@@ -9,7 +9,8 @@
   \midrule
   \endhead
   \multicolumn{2}{l}{\textbf{Navigation}} \\
-  \keycap{F5} & Machine page, or the page belonging to the panel mode \\
+  \keycap{F5} & Machine page, or the page belonging to the panel mode; again on MAIN
+        (AUTO/MDI) or Manual, the dashboard or the coordinate matrix \\
   \keycap{F6} & Program; again for Files; in Files, back to Program \\
   \keycap{F7} & Tools \\
   \keycap{F8} & Offsets; again for the probe tabs, cyclically \\
@@ -20,6 +21,7 @@
   \keycap{M} & Messages \\
   \keycap{Esc} & Back, cancel, or reset the program \\
   \chordtwo{Ctrl}{Q} & Quit (refused while running or moving) \\
+  \chordtwo{Ctrl}{I} & Limit-switch recovery dialog \\
   \midrule
   \multicolumn{2}{l}{\textbf{Toolpath view, on every page that draws one}} \\
   \chordtwo{Ctrl}{F10} & Cycle ISO, X, Y, Z \\
@@ -27,6 +29,8 @@
   \chordtwo{Ctrl}{L} & Clear the live trail \\
   \chordtwo{Ctrl}{B} & Cycle bounds \\
   \chordtwo{Ctrl}{M} & REMAINING \\
+  \chordtwo{Ctrl}{J} & Lathe: mirror the XZ picture \\
+  \chordtwo{Ctrl}{E} & Lathe: X as diameter or radius \\
   \keycap{Ctrl}+arrows & Pan \\
   \chordtwo{Ctrl}{+} / \chordtwo{Ctrl}{-} & Zoom \\
   \midrule
@@ -35,17 +39,20 @@
   \chordtwo{Ctrl}{R} & Run from line \\
   \chordtwo{Ctrl}{G} & Go to line \\
   \chordtwo{Ctrl}{U} & Unload the program and release the link \\
+  \chordtwo{Ctrl}{W} & Close the prepared program \\
+  \chordtwo{Ctrl}{N} & Hand the prepared program over as the loaded one \\
+  \chordtwo{Ctrl}{PageDown} / \chordtwo{Ctrl}{PageUp} & Next / previous marked fault \\
   \chordtwo{Ctrl}{S} & Save \\
   \chordtwo{Ctrl}{Z} / \chordtwo{Ctrl}{Y} & Undo / redo \\
   \chordtwo{Ctrl}{A} / \keycap{C} / \keycap{X} / \keycap{V} & Select all, copy, cut, paste \\
   \chordtwo{Ctrl}{K} & Delete the current line \\
-  \chordtwo{Ctrl}{\textuparrow} / \keycap{\textdownarrow} & Move the current line \\
-  \chordtwo{Ctrl}{\textleftarrow} / \keycap{\textrightarrow} & Move by word \\
+  \chordtwo{Ctrl}{\textuparrow} / \chordtwo{Ctrl}{\textdownarrow} & Move the current line \\
+  \chordtwo{Ctrl}{\textleftarrow} / \chordtwo{Ctrl}{\textrightarrow} & Move by word \\
   \midrule
   \multicolumn{2}{l}{\textbf{MDI pane}} \\
   \keycap{Enter} & Issue the block \\
   \keycap{\textuparrow} / \keycap{\textdownarrow} & Recall a buffer line \\
-  \chordtwo{Ctrl}{\textuparrow} / \keycap{\textdownarrow} & Move the selected buffer line \\
+  \chordtwo{Ctrl}{\textuparrow} / \chordtwo{Ctrl}{\textdownarrow} & Move the selected buffer line \\
   \chordtwo{Ctrl}{G} & Go to a buffer line \\
   \chordtwo{Ctrl}{R} & Issue the selected buffer line \\
   \chordtwo{Ctrl}{Backspace} & Delete the selected buffer line \\
@@ -53,10 +60,18 @@
   \keycap{Esc} & Clear the input \\
   \midrule
   \multicolumn{2}{l}{\textbf{Manual and homing pages}} \\
-  \keycap{1} \dots \keycap{9} & Select the INC step (INC only) \\
-  \keycap{X} / \keycap{Y} / \keycap{Z} & Zero that work axis \\
-  \keycap{A} & Zero every axis \\
-  \keycap{O} & Toggle the limit-switch override \\
+  \keycap{1} \dots \keycap{9} & Select the INC step; only the steps the INI lists \\
+  \chordtwo{Ctrl}{PageUp} / \chordtwo{Ctrl}{PageDown} & Spindle speed up / down (JOG, INC, MPG) \\
+  \chordtwo{Ctrl}{S} & SET RPM (JOG, INC, MPG) \\
+  \keycap{X} / \keycap{Y} / \keycap{Z} & Edit that axis of the active work system on the
+        matrix (JOG, INC, MPG) \\
+  \keycap{O} & Limit-switch recovery dialog (Manual page) \\
+  \midrule
+  \multicolumn{2}{l}{\textbf{Offsets}} \\
+  \keycap{A} & Activate the selected work system \\
+  \keycap{X} / \keycap{Y} / \keycap{Z} & Edit that axis of the active work system \\
+  \chordtwo{Ctrl}{X} / \chordtwo{Ctrl}{Y} / \chordtwo{Ctrl}{Z} & Edit that axis's EXT shift \\
+  \keycap{0} & Clear the EXT shift on every axis (\texttt{G92.1}) \\
   \midrule
   \multicolumn{2}{l}{\textbf{Tools}} \\
   \keycap{T} & Load the selected tool with \texttt{G43} \\
@@ -64,11 +79,14 @@
   \keycap{Z} & Tool position dialog \\
   \chordtwo{Ctrl}{N} & New tool \\
   \keycap{D} & Duplicate tool \\
+  \keycap{/} & Search the table \\
   \keycap{Backspace} & Delete tool \\
   \keycap{S} & Loobric sync (when configured) \\
   \midrule
   \multicolumn{2}{l}{\textbf{Files}} \\
+  \keycap{F10} & Right pane: NC\_FILES / RECENT \\
   \keycap{Enter} & Open a folder, copy from USB, load a program \\
+  \keycap{P} & Prepare the selected program for the next cycle \\
   \keycap{C} / \keycap{D} / \keycap{R} / \keycap{N} & Copy, duplicate, rename, new \\
   \keycap{Backspace} & Delete (also \keycap{Delete}) \\
   \keycap{E} & Eject \\
@@ -82,10 +100,14 @@
   \keycap{U} & Update the parameters \\
   \chordtwo{Ctrl}{P} & Edit the parameters \\
   \chordtwo{Ctrl}{R} & Reset the probe data \\
-  \chordtwo{Ctrl}{X} / \keycap{Y} & Reset X / Y data \\
+  \chordtwo{Ctrl}{X} / \chordtwo{Ctrl}{Y} & Reset X / Y data \\
   \keycap{R} & Apply the edge angle as a rotation \\
+  \keycap{V} & Calibration: averaged XY / X / Y \\
+  \keycap{PgUp} / \keycap{PgDn} & Cycle the probe tabs \\
   \midrule
   \multicolumn{2}{l}{\textbf{Diagnostics}} \\
+  \chordtwo{Ctrl}{D} & Next tab while the page is in front \\
+  \keycap{PgUp} / \keycap{PgDn} & Previous / next tab, or scroll an overflowing list \\
   \keycap{/} & Search \\
   \keycap{I} \keycap{W} \keycap{E} \keycap{C} & Severity filters \\
   \keycap{P} \keycap{G} \keycap{B} \keycap{T} \keycap{H} & Panel, program, probe, tool, HAL
@@ -106,21 +128,23 @@ These keys are page-local. The shortcut pane always shows the meaning that appli
   \toprule
   \textbf{Key} & \textbf{Where it means something else} \\
   \midrule
-  \keycap{A} & Offsets: activate the row. Probe: apply the result. Manual/homing: zero all axes.
-        Diagnostics: clear the log filters. \\
-  \keycap{O} & Manual/homing: limits override. Elsewhere: \chordtwo{Ctrl}{O} opens
+  \keycap{A} & Offsets: activate the row. Probe: apply the result. Diagnostics: clear the
+        log filters. \\
+  \keycap{O} & Manual: limit-switch recovery. Elsewhere: \chordtwo{Ctrl}{O} opens
         Files. \\
-  \chordthree{Ctrl}{Shift}{O} & Limit-switch override, on every page. \\
+  \chordtwo{Ctrl}{I} & Limit-switch recovery, on every page. \\
   \keycap{T} & Tools: load the selected tool. \\
   \keycap{D} & Editor: duplicate line. Files: duplicate file. Tools: duplicate tool. \\
-  \keycap{S} & Tools: Loobric sync. Editor: save (with \keycap{Ctrl}). \\
+  \keycap{S} & Tools: Loobric sync. Editor: save (with \keycap{Ctrl}). Manual: set the
+        spindle speed (with \keycap{Ctrl}). \\
   \keycap{C} & Diagnostics: clear the filter or the view. \\
   \keycap{R} & Program: run from line (with \keycap{Ctrl}). Files: refresh. Probe: apply
         rotation. Diagnostics: reset the view. \\
   \keycap{U} & Program: unload (with \keycap{Ctrl}). \\
+  \keycap{V} & Probe calibration: average XY / X / Y. \\
   \keycap{W} & Probe: position / direct mode. \\
-  \keycap{X} / \keycap{Y} / \keycap{Z} & Offsets and probe: edit the DRO. Manual/homing: zero
-        the axis. Tools: tool position. \\
+  \keycap{X} / \keycap{Y} / \keycap{Z} & Offsets and probe: edit the DRO. Manual (matrix):
+        edit the axis. Tools: tool position. \\
   \bottomrule
 \end{tabular}
 \end{center}
@@ -128,7 +152,7 @@ These keys are page-local. The shortcut pane always shows the meaning that appli
 \section{The panel, in short}
 
 \begin{center}
-\begin{tabular}{lp{9.0cm}}
+\begin{tabular}{lp{8.9cm}}
   \toprule
   \textbf{Control} & \textbf{Owns} \\
   \midrule
@@ -136,7 +160,7 @@ These keys are page-local. The shortcut pane always shows the meaning that appli
   EMERGENCY STOP & Latching stop; release clears, power-on is separate \\
   MODE & EDIT, AUTO, MDI, JOG, INC, MPG, HOME, PROG.HOME \\
   FEEDRATE / RAPID / SPINDLE OVERRIDE & Three override percentages \\
-  CYCLE START / CYCLE STOP & Program start and stop \\
+  CYCLE START / CYCLE STOP & Run gate and run; stop and motion stop \\
   Axis keys and \pbtn{RAPID} & Jog, home, and program zero, by mode \\
   Machine function keys & Spindle, coolant, chuck, lube, chip, lamp, changer, K1--K4 \\
   PROGRAM PROTECT & Locks every write \\
@@ -169,12 +193,19 @@ These keys are page-local. The shortcut pane always shows the meaning that appli
   \textbf{Word} & \textbf{Meaning} \\
   \midrule
   \state{IDLE} / \state{RUNNING} / \state{PAUSED} & Program state in the top bar \\
-  \state{HOMED} / \state{HOMED X} / \state{NOT HOMED} & Homing state in the bottom bar \\
+  \state{PROG OK} / \state{NOT OK} & The program interlock: may CYCLE START send the run \\
+  \state{HOMED} / \state{HOMING} / \state{NOT HOMED} / \state{UNKNOWN} & Per-axis homing
+        badge on the Homing page \\
+  \state{EXT} & The global \texttt{G92} shift names the axes it moves; absent at zero \\
+  \state{CYCLE 0:01:12 / ~0:04:52} & Cycle time run and the modelled total, in the bottom
+        bar while a program runs \\
+  \state{RESTORING Tn} & The remembered tool is being restored after a session start \\
   \state{TC Tn PENDING} & Manual tool change waiting for confirmation \\
   \state{PROTECT ON} & Program protect is on \\
   \state{PROBE READY} / \state{PROBE TRIPPED} / \state{PROBE ?} & Probe input, when the probe is
         in the spindle \\
-  \state{E-STOP ACTIVE} / \state{E-STOP OK} / \state{E-STOP ?} & Emergency stop, or stale data \\
+  \state{E-STOP ACTIVE} / \state{E-STOP OK} / \state{E-STOP ?} & Emergency stop, or stale data
+        (on some machines, cabinet off) \\
   \state{MACHINE ON} / \state{MACHINE OFF} & Machine power; OFF blinks \\
   \state{LIMITS OVERRIDE ON} & Blinking; switches are ignored \\
   \state{PANEL ONLINE} / \state{PANEL OFFLINE} & Panel link \\
@@ -209,7 +240,7 @@ These keys are page-local. The shortcut pane always shows the meaning that appli
   \begin{itemize}
     \item The panel is the only place motion starts.
     \item Release the emergency stop, then press \pbtn{ON}: two actions.
-    \item Never leave the limits override on.
+    \item Never leave the limit override armed; recover, then leave the switch.
     \item Red path means outside the machine: find out why before running.
     \item Unload the program before you rely on the network link.
     \item Confirm a manual tool change only when the tool is seated and clamped.

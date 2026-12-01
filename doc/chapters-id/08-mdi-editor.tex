@@ -1,0 +1,209 @@
+\chapter{MDI dan Editor G-code}
+\label{ch:mdi}
+
+\section{MDI: satu blok setiap kali}
+
+MDI adalah area kerja, bukan kotak teks. Putar pemilih ke \textbf{MDI} dan
+halaman Machine terbuka dengan panel MDI di slot yang biasanya diisi kartu
+program.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/mdi.png}
+  \caption{Panel MDI di halaman Machine: blok yang sudah dikirim, baris masukan,
+           strip hasil, pita modal, dan blok yang sedang diketik digambar pada
+           jalur pahat.}
+  \label{fig:mdi}
+\end{figure}
+
+Panel, dari atas ke bawah:
+
+\begin{itemize}
+  \item \textbf{Buffer}: setiap blok yang dikirim dalam sesi ini, berurutan,
+        dengan pita pilihan pada baris yang ditunjuk tombol panah.
+  \item \textbf{Masukan}: satu baris dengan penyorotan sintaks. Baris ini
+        memegang papan ketik secara default, sehingga blok dapat diketik segera
+        setelah panel muncul.
+  \item \textbf{Strip hasil}: hasil pengiriman terakhir, atau kesalahan validasi
+        yang menghentikannya.
+  \item \textbf{Pita modal}: kode aktif yang sama dengan yang ditampilkan kartu
+        program AUTO.
+\end{itemize}
+
+\subsection*{Tombol}
+
+\begin{longtable}{L{4.4cm}L{8.4cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  \keycap{Enter} & Kirim blok. Blok masuk ke buffer bila berhasil. \\
+  \keycap{\textuparrow} / \keycap{\textdownarrow} & Bergerak melalui buffer dan
+        memanggil baris itu ke masukan untuk disunting. Pemanggilan menyunting di
+        tempat: baris tetap di daftar selama disunting. \\
+  \chordtwo{Ctrl}{\textuparrow} / \chordtwo{Ctrl}{\textdownarrow} & Pindahkan
+        baris buffer yang dipilih ke atas atau ke bawah. \\
+  \chordtwo{Ctrl}{\textleftarrow} / \chordtwo{Ctrl}{\textrightarrow} & Bergerak
+        per kata di masukan. \\
+  \chordtwo{Ctrl}{G} & Menuju baris buffer. \\
+  \chordtwo{Ctrl}{R} & Kirim baris buffer yang dipilih langsung, tanpa
+        konfirmasi. \\
+  \chordtwo{Ctrl}{Backspace} & Hapus baris buffer yang dipilih; tanpa pilihan,
+        bersihkan masukan. \\
+  \chordtwo{Ctrl}{S} & Simpan buffer sebagai berkas program. \\
+  \keycap{Esc} & Bersihkan masukan yang belum dikirim. Blok yang sudah dikirim
+        tidak dibatalkan. \\
+  \bottomrule
+\end{longtable}
+
+\subsection*{Apa yang ditolak panel}
+
+\begin{itemize}
+  \item Blok dikirim hanya saat mesin hidup, setiap sumbu sudah di-homing,
+        interpreter idle, tidak ada program termuat, dan pemilih di MDI.
+  \item Kesalahan sintaks tidak mengirim apa pun dan menandai masukan.
+  \item Controller dialihkan ke MDI untuk blok itu dan dikembalikan setelahnya.
+        Tidak ada cycle start fisik yang terlibat.
+  \item Pratinjau blok ditolak, bukan dipotong, bila akan keluar dari selubung
+        jangkauan mesin.
+\end{itemize}
+
+\subsection*{Pratinjau}
+
+Blok yang sedang Anda ketik digambar pada jalur pahat halaman Machine, di atas
+program termuat, dalam warna pratinjau MDI: putus-putus untuk rapid, solid untuk
+pemotongan. Gerakannya mulai dari posisi mesin saat ini. Inilah yang membuat MDI
+aman digunakan untuk pendekatan cepat: gerakan sudah ada di layar sebelum
+dikirim.
+
+Pratinjau memahami \texttt{G91}: gerakan relatif digambar ke tempat tujuannya,
+bukan ke tempat kata-katanya akan menempatkannya dalam mode absolut.
+
+\begin{notebox}
+  Blok kosong, tidak dapat diurai, atau terlalu panjang tidak menggambar apa pun
+  tambahan. Strip menjelaskan sebabnya, dan panel akan menolaknya.
+\end{notebox}
+
+\subsection*{Menyimpan buffer}
+
+\chordtwo{Ctrl}{S} menulis buffer ke berkas \texttt{.ngc} baru di direktori
+program. Dialog meminta nama dan menawarkan kotak centang
+\sbtn{add pre/postamble}. Bila dicentang, berkas mendapat preamble profil di atas
+buffer dan postamble-nya di bawah.
+
+Buffer dipertahankan antar perubahan halaman dan restart. Buffer adalah daftar
+kerja antarmuka, bukan log mesin.
+
+\section{Editor G-code}
+
+Putar pemilih ke \textbf{EDIT}. Halaman Program terbuka dalam tata letak
+\sbtn{CODE} dengan editor terfokus dan dapat disunting. Pemilih panel adalah
+otoritas untuk program termuat: di luar EDIT buffer termuat bersifat hanya-baca,
+halaman apa pun yang di depan. Program yang disiapkan menjawab gerbang berbeda --
+tautan panel dan PROTECT -- karena controller tidak memegangnya
+(bab~\ref{ch:running}).
+
+\begin{itemize}
+  \item \textbf{Tata letak.} \keycap{F10} berganti antara SPLIT dan CODE. SPLIT
+        untuk membaca program di samping jalurnya; CODE untuk menyunting, dengan
+        miniatur jalur yang sempit.
+  \item \textbf{Penyorotan.} Kode G, kode M, huruf sumbu, angka, feed dan
+        kecepatan, kata pahat, parameter, dan komentar masing-masing memiliki
+        warna sendiri. Komentar miring.
+  \item \textbf{Nomor baris, baris saat ini, dan penanda kotor.} Buffer yang
+        disunting menandai dirinya di kepala dan memberi aksen \sbtn{SAVE} sampai
+        disimpan.
+  \item \textbf{Pratinjau} diperbarui dari urai yang di-debounce. G-code tidak
+        valid mempertahankan gambar valid terakhir dan menandai baris yang gagal.
+        Pratinjau tidak pernah menggerakkan mesin.
+\end{itemize}
+
+\begin{longtable}{L{4.7cm}L{8.1cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  \chordtwo{Ctrl}{S} & Simpan. \\
+  \chordtwo{Ctrl}{Z} / \chordtwo{Ctrl}{Y} & Undo / redo. \\
+  \chordtwo{Ctrl}{A} / \keycap{C} / \keycap{X} / \keycap{V} & Pilih semua,
+        salin, potong, tempel. \\
+  \chordtwo{Ctrl}{G} & Menuju baris. \\
+  \chordtwo{Ctrl}{D} & Duplikasi baris saat ini. \\
+  \chordtwo{Ctrl}{K} & Hapus baris saat ini. \\
+  \chordtwo{Ctrl}{\textuparrow} / \chordtwo{Ctrl}{\textdownarrow} & Pindahkan
+        baris saat ini ke atas atau ke bawah. \\
+  \chordtwo{Ctrl}{\textleftarrow} / \chordtwo{Ctrl}{\textrightarrow} & Bergerak
+        per kata. \\
+  \keycap{Home} / \keycap{End} & Awal / akhir baris. \\
+  \keycap{PgUp} / \keycap{PgDn} & Satu layar ke atas atau ke bawah, atau ke awal
+        dan akhir program yang lebih pendek dari satu layar. \\
+  \bottomrule
+\end{longtable}
+
+Editor menerapkan aturan spasi yang sama dengan MDI: kata yang diketik menempel
+pada apa pun yang bukan spasi mendapat satu spasi di depannya, sehingga
+\texttt{G1X10} tiba sebagai \texttt{G1 X10} dan \texttt{X10G0} sebagai
+\texttt{X10 G0}. Tidak ada yang disisipkan di dalam komentar atau ekspresi, dan
+tidak ada sama sekali saat teks ditempel.
+
+Setiap kesalahan tingkat blok ditandai saat muncul, dan
+\chordtwo{Ctrl}{PageDown} / \chordtwo{Ctrl}{PageUp} menelusuri tanda-tandanya
+(bab~\ref{ch:running}). Editor bukan linter: kesalahan tidak pernah menulis ulang
+teks.
+
+\subsection*{Menyimpan}
+
+Penyimpanan bersifat eksplisit. Tidak ada autosave. Penyimpanan diizinkan hanya
+bila:
+
+\begin{itemize}
+  \item panel berada di \textbf{EDIT},
+  \item interpreter idle,
+  \item program protect mati,
+  \item tautan panel hidup.
+\end{itemize}
+
+Buffer yang belum memiliki berkas meminta nama. Dialog menampilkan direktori
+program, menambahkan ekstensi G-code yang dikonfigurasi bila nama tidak
+memilikinya, menolak nama yang sudah ada, dan menyimpan buffer pada jalur itu
+untuk penyimpanan berikutnya.
+
+Setelah menulis, controller diberi berkas yang disimpan lagi, sehingga AUTO
+menjalankan teks yang Anda simpan, bukan salinan yang dibuka interpreter sebelum
+suntingan. Interpreter controller sendiri juga ditanya tentang teks yang disimpan
+pada saat yang sama: penolakan tidak membatalkan penulisan -- penulisan adalah
+keputusan operator -- tetapi menutup interlok program dan melaporkan
+\state{SAVED — <reason>}, sehingga CYCLE START berikutnya ditolak sampai
+kesalahannya diperbaiki.
+
+\begin{cautionbox}
+  Protect dan program yang berjalan sama-sama menolak penyimpanan program
+  termuat. Dialog perubahan yang belum disimpan menonaktifkan \sbtn{SAVE} dan
+  menyebut kondisi yang menghalangi alih-alih membiarkan tombol tidak melakukan
+  apa pun. Dokumen yang disiapkan adalah penyimpanan berkas saja dan
+  mempertahankan gerbangnya sendiri (bab~\ref{ch:running}).
+\end{cautionbox}
+
+\subsection*{Perubahan yang belum disimpan}
+
+Buffer dilindungi agar tidak hilang tanpa sengaja:
+
+\begin{itemize}
+  \item Meninggalkan Program, membuka berkas lain, atau keluar dengan buffer
+        kotor memunculkan konfirmasi. Buffer yang disiapkan dan kotor ditanyakan
+        lebih dulu, sehingga pertanyaan tentang program termuat tidak dapat
+        menyembunyikannya.
+  \item \sbtn{DISCARD} benar-benar membuang buffer: buffer dimuat ulang dari
+        program termuat, atau dikosongkan saat tidak ada yang termuat, sebelum
+        tujuan dimasuki.
+  \item Meninggalkan EDIT dengan buffer kotor memperingatkan bahwa AUTO hanya
+        dapat memulai berkas termuat, dan menawarkan \sbtn{DISCARD BUFFER} atau
+        \sbtn{KEEP}.
+  \item Mengaktifkan protect mempertahankan buffer dan penanda kotornya, dalam
+        keadaan hanya-baca, sampai sakelar mati.
+\end{itemize}
+
+Saat program berjalan, editor program termuat bersifat hanya-baca dan menggulir
+ke baris yang dieksekusi. Controller menjalankan salinannya sendiri; menyunting
+buffer di tengah jalannya program tidak akan mengubah pemotongan. Dokumen yang
+disiapkan adalah berkas lain dan tetap dapat disunting.

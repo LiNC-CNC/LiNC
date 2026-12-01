@@ -1,0 +1,180 @@
+\chapter{Pendahuluan}
+\label{ch:intro}
+
+LiNC adalah antarmuka operator untuk mesin LinuxCNC. LiNC menunjukkan apa yang
+sedang dilakukan mesin, memuat dan menyunting G-code, serta menyediakan halaman
+pahat, offset, dan probing. Semuanya berjalan di PC kontrol sebagai satu program:
+tidak ada proses pembantu, lapisan Python, atau layanan web antara layar dan
+controller.
+
+LiNC dioperasikan dari tiga permukaan, dan tidak satu pun berupa layar sentuh:
+
+\begin{enumerate}
+  \item \textbf{Panel operator} -- daya, henti darurat, pemilih mode, kenop
+        override, tombol jog, tombol siklus, dan tombol fungsi mesin. Di sinilah
+        mesin dikendalikan.
+  \item \textbf{Papan ketik CNC} -- navigasi, entri G-code, MDI, nilai pahat dan
+        offset, serta penanganan berkas. Setiap tindakan di layar memiliki tombol.
+  \item \textbf{Layar} -- bacaan, jalur pahat, program, tabel, dan diagnostik.
+        Layar melaporkan; layar tidak mengendalikan gerakan.
+\end{enumerate}
+
+Tata letak dan penanganan tombol mengikuti konvensi pengendali mesin industri,
+sehingga operator yang terbiasa dengan kontrol konvensional dapat bekerja tanpa
+mempelajari model interaksi baru. Tetikus tidak diperlukan, dan layar sentuh
+tidak diperlukan.
+
+Panel dan antarmuka juga dapat berjalan di satu komputer tanpa kabinet mesin:
+\emph{panel simulasi} adalah jendela kedua yang membawa tombol, kenop, lampu,
+dan tampilan yang sama, serta memublikasikan antarmuka yang sama ke controller.
+Pada mesin tanpa panel fisik, panel simulasi menggantikannya; layar sentuh atau
+tetikus kemudian berfungsi sebagai pengganti tombol panel. Ini adalah pengganti
+panel, bukan cara kedua untuk menggerakkan mesin.
+
+Karena kontrol mesin tetap berada di luar layar, layar bebas untuk menampilkan
+status mesin. Bacaan digital, jalur pahat, daftar program, kode modal, dan meter
+beban atau pemotongan terlihat pada saat yang sama, yang dibutuhkan untuk
+mengawasi pekerjaan yang sedang berjalan.
+
+\shot{img/ui/machine.png}{Halaman Machine dengan program termuat: bacaan, jalur
+pahat, daftar program, feed dan spindel, angka pemotongan, serta offset pahat
+yang termuat.}{fig:intro-machine}
+
+\section{Apa yang membuat LiNC berbeda}
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=4.6cm, style=nextline]
+  \item[Panel tetap menjadi panel] Tidak ada jog di layar, tidak ada tombol
+        siklus di layar, tidak ada penggeser override, dan tidak ada henti
+        darurat perangkat lunak. Salinan kedua dari sebuah kontrol akan
+        menyimpang dari perangkat keras, jadi tidak ada salinan kedua.
+  \item[MDI adalah area kerja] Panel MDI menyimpan blok yang telah Anda kirimkan
+        dan menggambar blok yang sedang Anda ketik pada jalur pahat sebelum
+        dikirim. Blok yang akan keluar dari jangkauan mesin ditolak dengan
+        menyebut namanya.
+  \item[Jalur pahat menjelaskan dirinya] Program termuat, jejak pahat langsung,
+        selubung mesin, dan batas benda kerja adalah lapisan terpisah dengan
+        warna terpisah. Apa pun di luar jangkauan mesin digambar merah solid.
+  \item[Ganti pahat tanpa MDI] Pilih baris pada tabel pahat lalu tekan
+        \keycap{T}. Pergantian pahat dan kompensasi panjangnya dikirim untuk
+        Anda.
+  \item[Editor memeriksa pekerjaan] Halaman Program adalah editor G-code dengan
+        penyorotan sintaks, undo, redo, dan pratinjau langsung. Suntingan baru
+        mencapai gambar setelah berhasil diurai. Setiap kesalahan tingkat blok
+        langsung ditandai, dan kedua tombol kesalahan menelusurinya.
+  \item[Gerbang jalan menjelaskan dirinya] \state{PROG OK} di bilah atas
+        menyatakan apakah program termuat boleh dimulai, dan alasannya bila
+        tidak. CYCLE START adalah tombol panel, tetapi LiNC membaca tekanan
+        tombol, menanyakan gerbangnya sendiri, lalu mengirim jalan; tekanan
+        yang ditolak tidak mengirim apa pun dan menjelaskan sebabnya.
+  \item[Program berikutnya dapat disiapkan saat mesin berjalan] Files membaca
+        berkas kedua ke dokumen yang disiapkan. Dokumen itu disunting dan
+        disimpan saat mesin memotong program termuat, lalu diserahkan dengan
+        satu tekanan saat siklus berakhir.
+  \item[Probing terpandu] Kategori, operasi bergambar, parameter, dan hasil,
+        menggunakan rutin G-code Probe Basic yang disertakan bersama LiNC.
+  \item[Bantuan ada di mesin] Referensi G-code yang dapat dicari, offline, dan
+        tetap terbaca saat program berjalan.
+  \item[Jaringan dapat dilepas] Saat program termuat atau MDI dipilih, LiNC
+        dapat menahan tautan jaringan eksternal mesin, sehingga latensi WiFi
+        tidak mencapai jalur realtime. \chordtwo{Ctrl}{U} membongkar program dan
+        melepaskannya.
+\end{description}
+
+\section{Apa yang tidak dilakukan perangkat lunak}
+
+Ini adalah aturan desain, bukan preferensi. Masing-masing ada agar layar dan
+mesin tidak dapat berbeda pendapat.
+
+\begin{itemize}
+  \item LiNC tidak akan melakukan jog, homing, menyalakan spindel, mengganti
+        cairan pendingin, atau memulai siklus. Itu semua tindakan panel, yang
+        terhubung melalui HAL mesin. LiNC juga tidak memulai program dengan
+        sendirinya: CYCLE START adalah tombol panel, dan LiNC mengirim jalan
+        hanya setelah operator menekannya dan gerbangnya mengizinkan.
+  \item LiNC tidak akan menulis pin HAL sembarangan. LiNC menulis delapan
+        keluaran yang dideklarasikan, dan daftarnya tetap di profil dan di
+        program.
+  \item LiNC tidak akan menyimpan G-code, menulis tabel, mengimpor berkas, atau
+        menerapkan hasil probe saat sakelar \pbtn{PROGRAM PROTECT} panel aktif.
+  \item LiNC tidak akan melakukan homing sumbu. LiNC melaporkan status homing
+        setiap sumbu dan tombol panel yang mengendalikannya.
+  \item LiNC tidak akan menebak. Status panel yang basi atau tidak valid
+        ditampilkan sebagai tidak diketahui dan gagal tertutup.
+\end{itemize}
+
+\section{Cara membaca manual ini}
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=4.2cm, style=nextline]
+  \item[Bab \ref{ch:power}] Menyalakan dan mematikan, henti darurat, sakelar
+        protect, interlok jaringan.
+  \item[Bab \ref{ch:panel}] Setiap kontrol pada panel operator.
+  \item[Bab \ref{ch:keyboard}] Papan ketik, kolom navigasi, dan setiap pintasan.
+  \item[Bab \ref{ch:screen}] Kerangka tetap: bilah atas, bilah bawah, spanduk,
+        pesan.
+  \item[Bab \ref{ch:modes}] Mode panel, jog, homing, dan titik nol program.
+  \item[Bab \ref{ch:running}] Memuat, memeriksa, dan menjalankan program.
+  \item[Bab \ref{ch:mdi}] MDI dan editor G-code.
+  \item[Bab \ref{ch:tools}] Tabel pahat, ganti pahat, offset.
+  \item[Bab \ref{ch:probing}] Probing sentuh.
+  \item[Bab \ref{ch:diagnostics}] Diagnostik, log, dan pemecahan masalah.
+  \item[Bab \ref{ch:quickref}] Tabel tombol dan data referensi.
+\end{description}
+
+Kotak yang digunakan di seluruh manual:
+
+\begin{safetybox}
+  Instruksi yang mencegah cedera. Baca sebelum mengoperasikan mesin.
+\end{safetybox}
+\begin{cautionbox}
+  Instruksi yang mencegah kerusakan mesin, perkakas, atau benda kerja.
+\end{cautionbox}
+\begin{notebox}
+  Konteks dan rujukan silang.
+\end{notebox}
+\begin{tipbox}
+  Petunjuk praktis dari lantai produksi.
+\end{tipbox}
+
+\section{Notasi}
+
+Tombol panel digambar sebagai \pbtn{CYCLE START}, tindakan dan label layar
+sebagai \sbtn{SAVE}, tombol papan ketik sebagai \keycap{F6}, dan akor tombol
+sebagai \chordtwo{Ctrl}{S}. Lampu panel yang menyala digambar sebagai
+\ledlit{ledgreen} (menyala) dibandingkan \leddim{ledgreen} (mati). Kata status
+yang ditulis layar ditulis sebagai \state{NOT HOMED}.
+
+Posisi pada mesin milimeter dinyatakan dalam milimeter, kecepatan dalam
+milimeter per menit, kecepatan spindel dalam putaran per menit. Profil bubut
+menampilkan X dalam konvensi radius atau diameter yang dipilih INI-nya.
+
+\begin{notebox}
+  Antarmuka LiNC dan panel menggunakan label bahasa Inggris. Label layar, kata
+  status, dan nama tombol di manual ini ditulis persis seperti yang tampil di
+  mesin; teks penjelasnya diterjemahkan ke bahasa Indonesia.
+\end{notebox}
+
+\section{Istilah yang digunakan dalam manual ini}
+
+\begin{longtable}{L{3.4cm}L{9.6cm}}
+  \toprule
+  \textbf{Istilah} & \textbf{Arti} \\
+  \midrule
+  \endhead
+  HMI & Human-machine interface: program ini. \\
+  Panel & Panel operator, fisik atau simulasi. Panel memiliki kontrol mesin. \\
+  Controller & LinuxCNC: task, motion, dan I/O. Controller adalah otoritas untuk
+              status mesin. \\
+  Task mode & Mode LinuxCNC sendiri (MANUAL, MDI, AUTO). Panel memintanya; LiNC
+              menampilkannya. \\
+  Panel mode & Posisi pemilih mode pada panel. LiNC membacanya sebagai sinyal
+              one-hot dan gagal tertutup bila tidak valid. \\
+  WCS & Work coordinate system, \texttt{G54} sampai \texttt{G59.3}. \\
+  DTG & Distance to go: jarak yang masih harus ditempuh pahat. \\
+  MDI & Manual data input: satu blok, dikirim segera. \\
+  HAL & Lapisan abstraksi perangkat keras LinuxCNC. \\
+  Protect & Sakelar kunci \pbtn{PROGRAM PROTECT} pada panel. Mengunci setiap
+              penulisan. \\
+  Interlock & Aturan yang menahan tautan jaringan eksternal selama mesin dapat
+              bergerak. \\
+  \bottomrule
+\end{longtable}

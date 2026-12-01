@@ -1,0 +1,324 @@
+\chapter{Menjalankan Program}
+\label{ch:running}
+
+Program dimuat di peramban Files, diperiksa di halaman Program, dan dimulai dari
+panel. LiNC tidak pernah memulai program dengan sendirinya dan tidak pernah
+memulainya saat Anda memuatnya.
+
+\section{Memuat program}
+
+\begin{itemize}
+  \item Tekan \keycap{F6} untuk Program, lalu \keycap{F6} lagi untuk Files. Di
+        halaman lain, \chordtwo{Ctrl}{O} membuka Files langsung.
+  \item Panel kanan mencantumkan direktori program yang disebut
+        \texttt{PROGRAM\_PREFIX} controller. Tidak ada salinan kedua jalur itu di
+        antarmuka. \keycap{F10} membalik panel ke \state{RECENT}, program yang
+        terakhir dibuka; \keycap{Enter} pada baris recent memuatnya. Salin,
+        duplikasi, ganti nama, dan hapus berlaku pada baris direktori, jadi tidak
+        ditawarkan pada daftar recent.
+  \item Panel kiri menampilkan media yang dapat dilepas. \keycap{Enter} pada
+        berkas di sana menyalinnya ke direktori program.
+  \item \keycap{Enter} pada program di panel kanan memuatnya. \keycap{P}
+        membacanya ke dokumen yang disiapkan sebagai gantinya
+        (bagian~\ref{sec:prepared}).
+\end{itemize}
+
+Memuat selalu melakukan empat hal yang sama: menutup Files, berpindah ke Program
+dalam tata letak \sbtn{SPLIT}, menyesuaikan jalur pahat, dan menyorot baris 1.
+Memuat tidak memulai apa pun, dan tidak mengubah mode panel.
+
+\begin{cautionbox}
+  Hanya berkas di dalam direktori program yang dimuat. Controller tidak akan
+  menerima jalur di luarnya, dan LiNC tidak menawarkannya.
+\end{cautionbox}
+
+\shot{img/ui/files.png}{Peramban Files: media yang dapat dilepas di kiri,
+direktori program di kanan. Setiap tindakan adalah tombol; tidak ada baris
+tombol.}{fig:files}
+
+\section{Memeriksa program}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/program.png}
+  \caption{Halaman Program dalam SPLIT: editor atau monitor di kiri, jalur pahat
+           di kanan, kode modal di bawahnya.}
+  \label{fig:program-page}
+\end{figure}
+
+Halaman Program adalah permukaan pemeriksaan, dan halaman Machine adalah
+permukaan menjalankan.
+
+\begin{itemize}
+  \item \textbf{Jalur memberi tahu apa yang akan dilakukan mesin.} Program
+        termuat digambar dalam warna program dengan rapid bertitik. Apa pun di
+        luar selubung jangkauan mesin digambar merah solid, dipotong tepat di
+        persilangan, sehingga program yang akan menabrak terlihat sebelum
+        berjalan.
+  \item \textbf{MERAH berarti di luar mesin.} Itu bukan aksen gaya dan bukan
+        peringatan tentang bentuk jalur pahat. Temuan yang sama dicantumkan
+        sebagai kesalahan pada baris pertama yang bermasalah, dan disebut dalam
+        spanduk: \state{PROGRAM OUTSIDE MACHINE LIMITS AT LINE n (…) — CYCLE
+        START IS BLOCKED}.
+  \item \textbf{Pratinjau memvalidasi.} Kesalahan urai mempertahankan gambar
+        valid terakhir dan menandai baris yang bermasalah; pratinjau tidak pernah
+        menggambar tebakan.
+  \item \textbf{Panel modal} menampilkan unit, bidang, mode gerak, sistem kerja,
+        dan kompensasi yang aktif, dibaca dari controller saat program berjalan.
+  \item \textbf{Bantuan G-code} menjawab pertanyaan secara offline:
+        \chordtwo{Ctrl}{H}.
+\end{itemize}
+
+\subsection*{Setiap kesalahan ditandai, dan kesalahan dapat ditelusuri}
+
+Editor menandai setiap kesalahan tingkat blok sekaligus, bukan hanya yang
+menghentikan gambar: komentar yang tidak ditutup, huruf kata yang tidak dikenal,
+kata tanpa nilai, dua kata dengan huruf yang sama, angka yang bukan angka, kode G
+atau M di luar rentang, feed atau kecepatan negatif, kata \texttt{N} yang tidak
+di awal, tanda kurung tidak seimbang. Kata yang bermasalah digarisbawahi merah,
+barisnya diwarnai merah, dan nomor gutter-nya menjadi merah. Kesalahan fatal dari
+pratinjau bergabung ke daftar.
+
+\chordtwo{Ctrl}{PageDown} dan \chordtwo{Ctrl}{PageUp} menelusuri daftar,
+membungkus di kedua ujung, dan memindahkan kursor serta guliran ke baris
+kesalahan. Baris status menampilkan penghitung dan nomor baris di depan pesan;
+hanya pesan yang disesuaikan dengan panel. Kesalahan pada baris di bawah kursor
+ditampilkan penuh dalam kotak merah buram yang tidak menutupi baris yang
+dijelaskannya.
+
+\shot{img/ui/program-faults.png}{Program yang ditolak interpreter: baris yang
+bermasalah ditandai, alasan lengkap berada di kotak merah yang tidak menutupi
+barisnya, dan \state{PROG OK} membaca \state{NOT OK} di bilah atas.}{fig:faults}
+
+\subsection*{Gerbang jalan: PROG OK}
+
+Bilah atas membawa \state{PROG OK}. Itu adalah putusan yang sama yang dilihat HAL
+mesin pada \halpin{linc.program-ok}, dan gerbang terbuka hanya selama semua ini
+berlaku:
+
+\begin{itemize}
+  \item program termuat adalah berkas yang dipegang controller;
+  \item buffer tidak memiliki perubahan yang belum disimpan;
+  \item program tidak memiliki kesalahan tingkat blok;
+  \item interpreter controller belum menolak atau crash padanya;
+  \item tidak ada pemeriksaan interpreter yang masih berjalan.
+\end{itemize}
+
+Saat gerbang tertutup, bilah atas membaca \state{NOT OK} berwarna merah, dan
+hover menyebut kondisi pertama yang harus diperbaiki. Dengan
+\texttt{[program] verify\_on\_load}, interpreter controller sendiri
+(\texttt{rs274}) membaca berkas sebelum dimuat, menangkap apa yang tidak dapat
+diputuskan satu blok -- feed yang tidak pernah disetel, busur pada bidang yang
+salah, pahat yang tidak ada di tabel. Penolakannya memblokir pemuatan dengan
+katanya sendiri. Mesin tanpa \texttt{rs274} melewati pemeriksaan secara diam-diam,
+dan pemuatan dilanjutkan.
+
+Program dengan kesalahan tidak dimuat ke interpreter. Berkas tetap terbuka di
+editor dengan kesalahannya ditandai, tetapi controller tidak pernah menerimanya,
+sehingga CYCLE START panel tidak memiliki apa pun untuk dijalankan. Pemeriksaan
+yang masih berjalan juga bukan jawaban: gerbang tetap tertutup sejak pemeriksaan
+dimulai sampai putusannya diterapkan.
+
+Halaman Machine membawa jalur pahat yang sama ditambah kartu program: daftar
+dengan baris yang dieksekusi, pita modal, bilah kemajuan, dan kata status. Kata
+itu membaca \state{RUNNING}, \state{PAUSED}, atau \state{STOP}. Itu bacaan. Tidak
+ada tombol stop di layar.
+
+\section{Memulai program: cycle start}
+
+\pbtn{CYCLE START} panel memulai atau melanjutkan program termuat. LiNC membaca
+tombolnya sendiri: saat ditekan, LiNC menanyakan gerbang jalan dan mengirim satu
+perintah jalan ke controller, atau menolak tekanan dan menjelaskan sebabnya.
+Tidak ada rantai HAL yang membawa tombol panel ke masukan jalan controller,
+sehingga tekanan yang ditolak LiNC tidak mengirim apa pun, dan tekanan yang
+diterima mengirim tepat satu perintah. Tombol yang sama melanjutkan program yang
+dijeda.
+
+Gerbang memerlukan:
+
+\begin{itemize}
+  \item daya mesin hidup, tidak ada henti darurat,
+  \item setiap sumbu sudah di-homing,
+  \item interpreter idle -- tidak berjalan, tidak menunggu ganti pahat (program
+        yang dijeda dilanjutkan oleh tombol yang sama dan melewati pemeriksaan
+        ini),
+  \item pemilih mode panel di \textbf{AUTO},
+  \item data panel terkini, tidak basi,
+  \item interlok program terbuka: \state{PROG OK}.
+\end{itemize}
+
+Tekanan yang ditolak memunculkan spanduk \state{CYCLE START REFUSED — <reason>}
+dan toast yang sesuai, serta mencatat tekanannya. Tombol tidak menjadi diam.
+Alasannya adalah kondisi milik operator, dalam urutan untuk diperbaiki, dan
+spanduk menghilang begitu kondisinya hilang.
+
+\section{Memulai pada baris: RUN FROM LINE}
+
+\chordtwo{Ctrl}{R} pada halaman Program memulai program termuat pada baris yang
+dipilih. Nomor baris adalah satu-satunya masukan awal program yang tidak dapat
+disediakan panel, sehingga ini satu-satunya awal yang dikirim antarmuka atas
+inisiatifnya sendiri; CYCLE START dikirim atas tekanan panel.
+
+\begin{itemize}
+  \item Ini berjalan hanya saat program termuat, interpreter idle, mesin hidup,
+        tidak ada henti darurat terkunci, setiap sumbu sudah di-homing, data panel
+        terkini, pemilih di AUTO, dan interlok program terbuka.
+  \item Konfirmasi menyebut baris dan bloknya serta menyatakan bahwa baris
+        sebelumnya dilewati: offset kerja dan pahat, feed, spindel, dan cairan
+        pendingin tidak dipulihkan, dan gerakan dimulai dari posisi saat ini.
+  \item Saat ada kondisi yang menghalangi, alasannya ditampilkan sebagai pesan.
+        Tombol tidak menjadi diam.
+\end{itemize}
+
+\section{Menemukan baris: GO TO LINE}
+
+\chordtwo{Ctrl}{G} meminta nomor baris dan memindahkan tampilan program ke sana.
+Editor, sorotan jalur, dan kartu program halaman Machine mengikutinya. Saat
+program berjalan, tampilan biasanya mengikuti baris yang dieksekusi; baris yang
+Anda pilih dengan \chordtwo{Ctrl}{G} atau tombol panah dipertahankan sampai
+putaran berikutnya dimulai.
+
+\section{Saat program berjalan}
+
+\begin{itemize}
+  \item Baris yang dieksekusi ditandai di daftar dengan bilah dan baris berwarna,
+        dan tampilan menggulir agar tetap terlihat.
+  \item Bilah bawah menampilkan \state{LN 12/340 34\%} sebelum cycle start
+        pertama, dan \state{34\% CYCLE 0:01:12 / ~0:04:52} setelah jalannya
+        program memiliki jam: kemajuan, waktu siklus yang sudah berjalan, dan
+        total perkiraan. Perkiraan dibangun dari gerakan dan feed pratinjau,
+        belajar dari setiap gerakan yang selesai, dan mengikuti override saat
+        diputar.
+  \item Jalur pahat halaman Machine menggambar jejak pahat langsung dalam
+        warnanya sendiri, terpisah dari jalur program. \chordtwo{Ctrl}{L}
+        membersihkan jejak tanpa menyentuh program.
+  \item \chordtwo{Ctrl}{M} beralih ke REMAINING: jejak menghilang dan setiap blok
+        yang sudah dipotong dimakan dari jalur program, sehingga kartu hanya
+        menampilkan yang tersisa.
+  \item Feed hold, single block, block delete, optional stop, dan cycle stop
+        adalah tombol panel. Semuanya terhubung ke controller, bukan ke LiNC.
+  \item Saat jalannya program mencapai perintah terakhirnya, editor kembali ke
+        baris 1, karena di sanalah siklus berikutnya dimulai, dan mempertahankan
+        penanda baris yang selesai. Jalannya program yang dihentikan di tengah
+        mempertahankan pilihannya: baris itu menjawab di mana ia berhenti.
+\end{itemize}
+
+\begin{notebox}
+  Editor program termuat bersifat hanya-baca saat program berjalan. Mengklik
+  daftar memilih baris untuk tampilan; itu tidak menyunting program yang
+  berjalan, karena controller menjalankan salinan yang dibukanya, bukan buffer.
+  Dokumen yang disiapkan adalah berkas lain dan tetap dapat disunting.
+\end{notebox}
+
+\section{Menyiapkan program berikutnya}
+\label{sec:prepared}
+
+Halaman Program memegang dua dokumen. Program \emph{termuat} adalah milik
+controller. Program \emph{disiapkan} adalah berkas yang ditulis untuk siklus
+berikutnya, dan paling banyak satu. Menyiapkan, menyunting, atau menyimpannya
+tidak pernah mencapai controller; hanya serah-terima yang membukanya di sana.
+Inilah yang memungkinkan pekerjaan berikutnya disiapkan saat pekerjaan sekarang
+sedang dipotong.
+
+\shot{img/ui/program-prepared.png}{Sebuah program disiapkan saat program termuat
+berjalan. Strip melaporkan jalannya program; kepala editor membaca
+\state{PREPARING: spiral.ngc}; jalur pahat, panel modal, dan kesalahan
+menjelaskan berkas yang disiapkan.}{fig:prepared}
+
+\begin{itemize}
+  \item \keycap{P} di Files membaca program yang dipilih ke dokumen yang
+        disiapkan. Ini bekerja di setiap status mesin, termasuk saat berjalan,
+        dan tidak pernah meminta controller membuka berkasnya. Pembacaan ditolak
+        untuk berkas program termuat itu sendiri, untuk berkas di luar direktori
+        program, untuk ekstensi yang tidak dimuat profil, dan saat pembacaan itu
+        sendiri gagal.
+  \item Strip yang dipin di atas panel muncul setelah program yang disiapkan ada.
+        Strip hanya melaporkan jalannya program: kata status, berkas termuat,
+        kemajuan, baris, dan blok yang dieksekusi. Strip tidak memulai, menjeda,
+        atau mereset apa pun.
+  \item Kepala editor menyebut dokumen di depan. Saat berkas yang disiapkan
+        ditampilkan, kepala membaca \state{PREPARING: <file>}, dengan penanda
+        kotor.
+  \item Buffer yang disiapkan menerima pengetikan selama tautan panel hidup dan
+        PROGRAM PROTECT diketahui mati. Mode panel dan status interpreter adalah
+        urusan program termuat, jadi keduanya tidak menghalangi berkas yang tidak
+        dipegang controller.
+  \item \chordtwo{Ctrl}{S} menyimpan dokumen di depan. Penyimpanan yang
+        disiapkan adalah penulisan berkas saja: mengganti berkas dan membiarkan
+        program termuat, teks yang berjalan, dan interlok tidak tersentuh.
+        Penyimpanan menolak target yang mengarah ke jalur program termuat, dan,
+        saat program berjalan, target di bawah \texttt{SUBROUTINE\_PATH} mesin,
+        karena interpreter membuka ulang subrutin saat memanggilnya. Tidak ada
+        save-as untuk dokumen yang disiapkan.
+  \item \chordtwo{Ctrl}{N} (atau \sbtn{LOAD PREP} di panel pintasan) menyerahkan
+        buffer yang disiapkan ke controller. Buffer melewati gerbang sintaks dan
+        interpreter yang sama dengan LOAD; buffer yang ditolak tetap disiapkan
+        dan alasannya menyebut gerbangnya. Penulisan dan pembukaan adalah satu
+        perintah: AUTO kemudian memulai teks yang diperiksa operator.
+        Serah-terima ditolak saat program berjalan atau interpreter tidak idle,
+        dan bila buffer termuat memiliki perubahan yang belum disimpan, dialog
+        menawarkan buang, simpan buffer termuat, atau batal. Satu serah-terima
+        yang sedang berjalan mengabaikan tekanan berikutnya.
+  \item \chordtwo{Ctrl}{W} menutup dokumen yang disiapkan dan mengembalikan
+        editor ke program termuat, menanyakan lebih dulu bila buffer yang
+        disiapkan kotor. Memuat berkas yang disiapkan dari Files adalah
+        serah-terima, bukan pemuatan kedua.
+\end{itemize}
+
+Saat berkas yang disiapkan berada di depan, kartu jalur pahat, panel modal, daftar
+kesalahan, dan total perkiraan kartu semuanya menjelaskan berkas yang disiapkan.
+Lapisan langsung -- jejak, kepala pahat, dan penanda baris yang dieksekusi --
+milik program termuat dan dimatikan.
+
+\section{Menghentikan dan mereset}
+
+\begin{itemize}
+  \item \pbtn{CYCLE STOP} pada panel menghentikan program dan menghentikan
+        gerakan.
+  \item \keycap{Esc} mereset: membatalkan program di controller dan memundurkan
+        interpreter. Program tetap termuat dan dapat dimulai lagi.
+  \item Program yang dijeda dilanjutkan oleh cycle start, bukan oleh RUN FROM
+        LINE: controller menolak run-from-line pada program yang dijeda alih-alih
+        melanjutkannya di tempat yang salah.
+\end{itemize}
+
+\section{Membongkar program}
+\label{sec:unload}
+
+\chordtwo{Ctrl}{U} pada halaman Program membongkar program dan melepaskan tautan
+jaringan eksternal.
+
+Apa yang dilakukannya, secara berurutan:
+
+\begin{enumerate}
+  \item Menolak berjalan saat program berjalan
+        (\state{PROGRAM RUNNING — STOP FIRST}), memiliki perubahan yang belum
+        disimpan (\state{UNSAVED CHANGES — SAVE OR REVERT FIRST}), atau tidak ada
+        yang termuat (\state{NO PROGRAM LOADED}).
+  \item Mengirim penutupan program controller, lalu mereset interpreter.
+  \item Membaca ulang nama program dari controller. Jika controller masih
+        menyebut sebuah program, pembongkaran gagal dengan jelas dan menyatakan
+        \state{the controller kept the program after close} alih-alih berpura-pura
+        berhasil.
+  \item Menampilkan \state{UNLOAD REQUESTED — WATCH NET}. Bidang \state{NET}
+        kembali ke \state{UP} dalam beberapa detik, setelah radio berasosiasi dan
+        ada rute default.
+\end{enumerate}
+
+Membongkar juga membersihkan editor dan jalur pahat di halaman Program saat
+controller melaporkan tidak ada program yang termuat.
+
+\begin{tipbox}
+  Jika jaringan tidak kembali, lihat bidang \state{NET}, bukan menu WiFi.
+  \state{?} berarti status tidak diketahui; \state{UP} berarti tautan kembali.
+  Antarmuka menulis keluaran \halpin{net-safe} interlok dan HAL mesin melakukan
+  sisanya.
+\end{tipbox}
+
+\section{Program berubah di disk}
+
+Jika berkas di disk berubah saat terbuka di buffer, Program menampilkan spanduk
+\state{PROGRAM CHANGED EXTERNALLY} dengan catatan bahwa buffer yang belum
+disimpan dipertahankan dan penyimpanan akan menggunakan revisi saat ini. Buffer
+tidak memuat ulang dirinya dan tidak kehilangan suntingan Anda. Putuskan: simpan
+menimpa berkas baru, atau buang dan muat lagi.

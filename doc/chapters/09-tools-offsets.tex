@@ -7,7 +7,8 @@
   \centering
   \includegraphics[width=\textwidth]{img/ui/tools.png}
   \caption{The Tools page. The table is the page: there is no separate change pane and no
-           changer pane.}
+           changer pane. The axis DRO above it is a readout, and the search line filters the
+           table as you type.}
   \label{fig:tools}
 \end{figure}
 
@@ -16,8 +17,12 @@ The Tools page reads and writes the controller's standard tool table, the file n
 \texttt{TOOL\_TABLE\_COLUMNS}, so the page shows the schema the machine actually has.
 
 Above the table, the current and prepared tools are named: \sbtn{CURRENT: T3},
-\sbtn{PREPARED: T7}. A pocket column appears only on a machine with an automatic changer; a
-manual-change machine hides it.
+\sbtn{PREPARED: T7}. When the controller holds no tool but LiNC remembers one from the
+last session, the bottom bar reads \state{RESTORING Tn} while it restores it. A pocket column
+appears only on a machine with an automatic changer; a manual-change machine hides it.
+An axis DRO row sits above the table, like the Offsets page's: work coordinate large,
+machine coordinate dimmed underneath. It is a readout -- the table owns the keyboard on
+this page.
 
 \begin{longtable}{L{3.2cm}L{9.6cm}}
   \toprule
@@ -35,6 +40,9 @@ manual-change machine hides it.
   \keycap{Z} & Open the tool position dialog for the tool in the spindle. \\
   \chordtwo{Ctrl}{N} & Add a row with the next free tool number. \\
   \keycap{D} & Duplicate the selected row under the next free number. \\
+  \keycap{/} & Focus the search line. It filters on tool number, pocket, description and
+        type as you type; \keycap{Enter} hands the keyboard back to the table, \keycap{Esc}
+        clears the query. \\
   \keycap{Backspace} & Delete the selected row after a confirmation. \\
   \keycap{S} & Run one Loobric sync, when the machine has a Loobric server. \\
   \bottomrule
@@ -44,6 +52,13 @@ manual-change machine hides it.
   \item Writing a cell reloads the table into the controller and re-applies \texttt{G43} when
         the edited row is the tool in the spindle. The interface waits until the controller
         publishes the new row, so compensation cannot run against the table it is replacing.
+  \item The line reads \state{22 TOOLS}, or \state{7 OF 22 TOOLS} while a query is up.
+        Filtering changes what is drawn, not what the cursor names: \keycap{T},
+        \keycap{Z}, the cell editor and the dialogs still act on the tool under the cursor.
+  \item The tool in the spindle survives a restart. The HMI records the tool the controller
+        reports, and on a fresh session restores it with \texttt{M61 Qn} and \texttt{G43 Hn}
+        once the machine is on, homed, idle and unprotected. A controller that already
+        reports a tool wins.
   \item The probe tool and the tool in the spindle cannot be deleted, and the probe tool
         number is skipped when a new row is created.
   \item The `Z' column and the length field are one offset under two names: either cell writes
@@ -89,7 +104,9 @@ on every page, not only on Tools:
 The prompt follows the controller's request and cannot be dismissed. Confirming is a
 handshake, not motion: it is allowed while the program is running or paused, and it does not
 need cycle start. It raises the declared \halpin{linc.tool-change-confirm} output and holds it
-until the controller drops its own request, so a short pulse cannot be missed.
+until the controller drops its own request, so a short pulse cannot be missed. The spindle
+is inhibited for the whole change: the panel's spindle keys do nothing from the request
+until the acknowledgement, and nothing is latched for afterwards.
 
 Until it is confirmed, the bottom bar shows \state{TC T7 PENDING}.
 
@@ -137,8 +154,8 @@ sync keeps.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\textwidth]{img/ui/offsets.png}
-  \caption{The Offsets page: the DRO row, the nine work coordinate systems with rotation, and
-           the preview drawn in machine space.}
+  \caption{The Offsets page: the DRO row, the EXT shift cards, the nine work coordinate
+           systems with rotation, and the preview drawn in machine space.}
   \label{fig:offsets}
 \end{figure}
 
@@ -161,11 +178,44 @@ The Offsets page holds the nine work coordinate systems the controller numbers,
         \chordtwo{Ctrl}{M}, \keycap{Ctrl}+arrows, \mbox{\keycap{Ctrl}+\texttt{+}/\texttt{-}}).
 \end{itemize}
 
-G92 is deliberately not exposed here. It is a transient shift that silently moves every work
-system, and a field for it invited a machine state that neither the DRO nor a program could
-explain.
+\section{The EXT shift (G92)}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{img/ui/offsets-ext.png}
+  \caption{The Offsets page with a global shift set: one \state{EXT X/Y/Z} card per axis
+           under the DRO row, and the \state{EXT} metric in the top bar.}
+  \label{fig:offsets-ext}
+\end{figure}
+
+The global \texttt{G92} shift -- the same register \texttt{G52} writes -- is one card per
+axis under the DRO row: \state{EXT X}, \state{EXT Y}, \state{EXT Z}. It is not a work
+offset and not a per-system row: it moves all nine systems at once. A field holds the
+offset value, so entering 12.5 makes the shift 12.5, and nothing moves. On a lathe the X
+field reads as a diameter, matching the DRO.
+
+\begin{itemize}
+  \item \chordtwo{Ctrl}{X}, \chordtwo{Ctrl}{Y} and \chordtwo{Ctrl}{Z} edit that axis's
+        card in place. \keycap{Enter} commits, \keycap{Esc} discards the draft; the
+        arrows and \keycap{Home}/\keycap{End} stay with the caret.
+  \item \keycap{0} clears the shift on every axis (\texttt{G92.1}). A \texttt{0} typed
+        inside a field commits that one axis at zero instead.
+  \item The HMI derives the \texttt{G92} coordinate from the position and the register the
+        controller reports, and repaints from what the controller reports back. It never
+        displays the typed number as fact. A rotated work system is refused rather than
+        approximated, because the register cannot be derived per axis in a frame the HMI
+        does not model.
+\end{itemize}
+
+While the shift is non-zero, the top bar carries an \state{EXT} metric beside \state{WORK}
+naming the shifted axes, the EXT cards turn warning-coloured, and MAIN's WORK COORDINATES
+matrix card marks its badge \state{G54 · EXT}. In the drawing the shift moves the frame,
+not the tool head: the path, the travel check and the work-origin marker move with it. A
+probe run is refused while the shift is set, because the probe subroutines cancel the
+register as they start.
 
 \begin{cautionbox}
   A work offset moves the program, not the machine. The preview shows the effect before you run
-  anything: check where the part sits after an edit, especially after a rotation.
+  anything: check where the part sits after an edit, especially after a rotation or after an
+  EXT shift.
 \end{cautionbox}

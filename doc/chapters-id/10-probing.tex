@@ -1,0 +1,168 @@
+\chapter{Probing Sentuh}
+\label{ch:probing}
+
+Halaman probe menjadikan probe sentuh alat ukur terpandu: pilih kategori, pilih
+operasi bergambar, setel parameter, jalankan, baca hasilnya. Matematika probing
+tidak diimplementasikan ulang -- rutin G-code Probe Basic disertakan bersama LiNC
+dan berjalan apa adanya.
+
+Probing tersedia pada profil mill dengan probe yang dikonfigurasi. Di halaman
+Offsets, \keycap{F8} masuk ke tab probe.
+
+\shot{img/ui/probe.png}{Halaman probe: DRO yang dapat disunting, parameter, dan
+hasil terakhir di kiri, rutin bergambar di tengah, simbol probe di kanan.}{fig:probe}
+
+\section{Tab}
+
+\begin{center}
+\begin{tabular}{ll}
+  \toprule
+  \textbf{Tab} & \textbf{Apa yang diukur} \\
+  \midrule
+  \state{OUTSIDE CORNERS} & Muka dan sudut X/Y dari luar benda kerja \\
+  \state{INSIDE CORNERS} & Muka dan sudut dari dalam pocket \\
+  \state{BOSS + POCKET} & Boss dan pocket bulat serta persegi: lebar, pusat, diameter \\
+  \state{RIDGE + VALLEY} & Ridge, valley, dan pusatnya \\
+  \state{EDGE ANGLE} & Sudut tepi, dan penerapannya sebagai rotasi kerja \\
+  \state{CALIBRATE} & Kalibrasi probe: boss dan pocket bulat serta persegi,
+        offset, reset \\
+  \state{HELP} & Teks bantuan Probe Basic, halaman per halaman \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\keycap{F8} berpindah ke tab berikutnya, dan strip menyebut tab yang akan
+ditampilkan. \keycap{PgUp}/\keycap{PgDn} juga memutar tab; \keycap{Esc} kembali
+ke Offsets. Tab dapat diklik: klik memilih tab dan membersihkan rutin yang dipilih
+di tab lama. Tab tidak mengambil fokus papan ketik.
+
+\section{Halaman}
+
+\begin{itemize}
+  \item \textbf{Kiri atas:} DRO koordinat kerja yang dapat disunting.
+        \keycap{X}, \keycap{Y}, dan \keycap{Z} membuka sumbu itu, \keycap{Enter}
+        menulis posisi kerja dengan \texttt{G10 L20}, \keycap{Esc} membatalkan.
+        Offset kerja sendiri tetap di halaman Offsets; kepala menyebut sistem
+        aktif.
+  \item \textbf{Di bawahnya:} kartu parameter, dengan pahat probe, laju feed
+        cepat, lambat, dan traverse, jarak maksimum X/Y dan Z, clearance,
+        kedalaman tambahan, lebar tepi, dan petunjuk diameter. Aritmetika
+        diterima, seperti pada sel offset.
+  \item \textbf{Di bawah parameter:} hasil jalannya program terakhir, sebagai
+        slot bernama.
+  \item \textbf{Tengah:} rutin bergambar dari tab yang dipilih. \keycap{1}
+        sampai \keycap{9} menyorot rutin, dan klik pada kartunya memilihnya.
+        \keycap{Enter} menjalankannya.
+  \item \textbf{Kanan:} simbol probe dan lampu masukannya.
+\end{itemize}
+
+Tidak ada rutin yang dipilih saat halaman terbuka atau tab berubah. Tombol angka
+atau klik pada kartu memilih satu; \keycap{Enter} sebelum itu melaporkan bahwa
+rutin harus dipilih.
+
+\begin{tipbox}
+  Tombol yang penting tercantum di panel bawah kolom navigasi:
+  \state{PROBE KEYS} dan \state{RESULT KEYS}. Setelah satu jam jauh dari mesin,
+  panel itu lebih cepat daripada bab ini.
+\end{tipbox}
+
+\section{Posisi dan langsung: tombol W}
+
+\keycap{W} mengubah apa yang dilakukan jalannya program dengan hasilnya, dan
+layar menyatakan mode mana yang aktif:
+
+\begin{description}[font=\normalfont\sffamily\bfseries, leftmargin=3.4cm, style=nextline]
+  \item[\state{POSITION}] Default. Rutin mengukur dan mencatat. Tidak ada yang
+        ditulis ke offset kerja; \keycap{A} menerapkan hasil terakhir saat Anda
+        memutuskan.
+  \item[\state{DIRECT WCO}] Rutin menulis offset kerja aktif sendiri, dalam blok
+        yang dikirim. Ini memerlukan offset aktif yang valid, dan ditolak saat
+        protect aktif.
+\end{description}
+
+\section{Menjalankan rutin}
+
+\keycap{Enter} membangun \texttt{o<probe\_...> call} yang dipilih dan nilai
+argumennya lalu mengirimnya segera. Controller dialihkan ke MDI untuk blok itu dan
+mode task sebelumnya dipulihkan saat interpreter kembali idle. Tidak ada cycle
+start fisik yang terlibat.
+
+Jalannya program memerlukan:
+
+\begin{itemize}
+  \item daya mesin hidup dan setiap sumbu sudah di-homing,
+  \item pahat probe di spindel,
+  \item interpreter idle dan tidak ada program aktif,
+  \item tidak ada pergeseran EXT global: subrutin probe membatalkan \texttt{G92}
+        saat mulai, sehingga jalannya program dengan pergeseran aktif ditolak
+        alih-alih diam-diam menggeser kerangka benda kerja,
+  \item parameter yang valid.
+\end{itemize}
+
+Kesalahan validasi tidak mengirim apa pun dan menandai kondisi yang gagal.
+
+\begin{cautionbox}
+  Siklus probe menggerakkan mesin. Periksa nilai clearance dan pahat probe sebelum
+  \keycap{Enter}. Laju feed cepat adalah pendekatan; laju feed lambat adalah
+  kontak.
+\end{cautionbox}
+
+\section{Hasil}
+
+Hasil berasal dari keluaran subrutin dan ditampilkan sebagai slot bernama:
+\state{X WIDTH}, \state{X CENTRE}, \state{Y WIDTH}, \state{Y CENTRE},
+\state{X- FACE}, \state{X+ FACE}, \state{Y- FACE}, \state{Y+ FACE},
+\state{Z SURFACE}, \state{AVG DIAM}, dan \state{EDGE DELTA}.
+
+\begin{longtable}{L{4.7cm}L{8.1cm}}
+  \toprule
+  \textbf{Tombol} & \textbf{Tindakan} \\
+  \midrule
+  \endhead
+  \keycap{A} & Terapkan hasil terakhir ke offset kerja aktif. Protect harus mati. \\
+  \keycap{U} & Perbarui parameter probe dari hasil terakhir. \\
+  \chordtwo{Ctrl}{R} & Reset semua data probe. \\
+  \chordtwo{Ctrl}{X} / \chordtwo{Ctrl}{Y} & Reset data X atau Y. \\
+  \bottomrule
+\end{longtable}
+
+Panel hasil tidak membawa tombol: tombol-tombol itu adalah seluruh
+permukaannya.
+
+\section{Sudut tepi dan rotasi kerja}
+
+Pada \state{EDGE ANGLE}, \keycap{R} menerapkan sudut terukur sebagai rotasi
+koordinat kerja aktif. Periksa halaman Offsets setelahnya: rotasi muncul di sana,
+dan pratinjau menunjukkan benda kerja berputar di sekitar titik nolnya.
+
+\section{Kalibrasi}
+
+Tab \state{CALIBRATE} mengukur probe terhadap fitur yang diketahui dan menyimpan
+offset kalibrasi. Bidangnya -- lebar atau diameter yang diketahui, sumbu
+kalibrasi, dan offset kalibrasi itu sendiri -- berada di panel yang sama.
+
+\begin{itemize}
+  \item \keycap{1} sampai \keycap{4} menyorot rutin kalibrasi; \keycap{Enter}
+        menjalankannya.
+  \item \keycap{V} mengganti kalibrasi antara hasil XY rata-rata dan hasil X
+        atau Y tunggal.
+  \item \chordtwo{Ctrl}{P} mencapai dimensi kalibrasi.
+  \item \chordtwo{Ctrl}{R} mereset kalibrasi melalui rutin reset Probe Basic.
+\end{itemize}
+
+\section{Saat probe terbentur}
+
+Jika masukan probe naik selama gerakan yang bukan probing, controller membatalkan
+gerakan dan melaporkan kesalahan operator. LiNC menguncinya: spanduk merah membawa
+teks controller di setiap halaman, gerakan dan MDI diblokir, dan mesin dimatikan
+kecuali sedang dijeda tanpa gerakan.
+
+\keycap{Esc} membersihkan trip yang terkunci dari halaman mana pun. Menyalakan
+ulang setelahnya memerlukan \pbtn{ON} baru di panel. Perilaku lengkapnya ada di
+bab~\ref{ch:power}.
+
+\begin{notebox}
+  Masukan probe juga ditampilkan di bilah bawah, tetapi hanya selama pahat probe
+  berada di spindel: \state{PROBE READY} atau \state{PROBE TRIPPED}. Tidak ada
+  bidang probe untuk pemotong di spindel, karena tidak ada probe yang dibaca.
+\end{notebox}
