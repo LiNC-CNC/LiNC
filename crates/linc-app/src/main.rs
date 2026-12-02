@@ -434,31 +434,11 @@ fn window_under_floor(physical: [f32; 2], monitor: Option<[f32; 2]>) -> bool {
 #[cfg(feature = "linuxcnc")]
 const MACHINE_ON_PIN: &str = "linc.machine-on";
 
-/// The controller's E-stop latch, read in the same cycle as `MACHINE_ON_PIN`.
-///
-/// `snapshot.machine.estop` comes from the previous status poll, and the E-stop
-/// input lands later than the machine-on pin: on this cabinet the pin was read
-/// one poll before the E-stop bit arrived, so the guard saw "switch off, no
-/// E-stop" and ended the session anyway.
-#[cfg(feature = "linuxcnc")]
-const ESTOP_PIN: &str = "halui.estop.is-activated";
-
-/// How long a machine-off edge must stand without E-stop before the session
-/// ends. A real switch-off is indefinite, so this only delays the quit; an edge
-/// caused by the E-stop latch is gone before the window closes.
+/// How long a machine-off edge must stand before the session ends. A real
+/// switch-off is indefinite, so this only delays the quit and rides out a
+/// glitched poll; a momentary read that comes back is not a shutdown.
 #[cfg(feature = "linuxcnc")]
 const MACHINE_OFF_GRACE: std::time::Duration = std::time::Duration::from_millis(300);
-
-/// Whether the drop that just arrived is the E-stop's doing.
-///
-/// The E-stop chain is powered from the cabinet, so it reads active as soon as
-/// the machine has no power: the report that arrives *after* the drop proves
-/// nothing, and a guard that trusted it kept the session on every switch-off.
-/// Only an E-stop that was already standing when the pin dropped explains the
-/// drop; a switch-off with no E-stop in place is the operator's.
-fn machine_off_is_estop_driven(estop_before_edge: bool, probe_trip: bool) -> bool {
-    estop_before_edge || probe_trip
-}
 
 /// Ends the session when the cabinet is switched off.
 ///
@@ -481,9 +461,6 @@ struct MachineOffGuard {
     /// so a switch-off has to persist before it ends the session.
     #[cfg(feature = "linuxcnc")]
     machine_off_pending: Option<std::time::Instant>,
-    /// Previous E-stop reading, to see the rising edge that disarms shutdown.
-    #[cfg(feature = "linuxcnc")]
-    last_estop: Option<bool>,
     /// How the window should sit, re-asserted after creation.
     window: WindowMode,
     /// Frames spent re-asserting the window state; bounded so a compositor that
@@ -521,8 +498,6 @@ impl MachineOffGuard {
             last: None,
             #[cfg(feature = "linuxcnc")]
             machine_off_pending: None,
-            #[cfg(feature = "linuxcnc")]
-            last_estop: None,
             window,
             window_attempts: 0,
             min_inner: None,
@@ -561,29 +536,17 @@ impl MachineOffGuard {
         let Some(HalPinValue::Bit(now)) = reader.read(MACHINE_ON_PIN) else {
             return;
         };
-        let probe_trip_switched_machine_off = self.inner.snapshot.probe_trip_switched_machine_off();
-        // E-stop cuts machine power while the cabinet relay latch keeps the
-        // panel's machine-on input high; switching the panel off then drops the
-        // pin, and that is not a shutdown request. The controller stays in
-        // E-stop so the operator can reset, and the loaded program survives.
+        // A drop of the machine-on pin is the cabinet switch, always: the E-stop
+        // no longer reaches it, so pressing the mushroom leaves this pin high and
+        // a switch-off is the operator asking for a shutdown.
         //
-        // `snapshot.machine.estop` lags the HAL pin by a poll, so the pin is read
-        // in the same cycle as the one that dropped. What matters is the reading
-        // from *before* the drop: the cabinet's E-stop chain has no power once the
-        // machine is off, so it reads active right after any switch-off.
-        let estop_pin = matches!(reader.read(ESTOP_PIN), Some(HalPinValue::Bit(true)));
-        let estop_now = self.inner.snapshot.machine.estop || estop_pin;
-        let estop_before_edge = self.last_estop.unwrap_or(false);
-        self.last_estop = Some(estop_now);
-
+        // The one other explanation is a latched probe trip, which switches the
+        // machine off itself; the operator then cycles the switch to power back
+        // on, and that off half of the cycle is not a shutdown request.
         if machine_off_edge(self.last, now) {
-            if machine_off_is_estop_driven(estop_before_edge, probe_trip_switched_machine_off) {
+            if self.inner.snapshot.probe_trip_switched_machine_off() {
                 self.machine_off_pending = None;
-                if probe_trip_switched_machine_off {
-                    log::info!("machine-on dropped during a probe-trip machine-off; session kept");
-                } else {
-                    log::info!("machine-on dropped during E-stop; session kept");
-                }
+                log::info!("machine-on dropped during a probe-trip machine-off; session kept");
             } else {
                 // The switch-off is the operator's. Watch it for the grace
                 // window so a single glitched poll cannot end a session.
@@ -655,9 +618,9 @@ fn machine_off_edge(previous: Option<bool>, now: bool) -> bool {
     previous == Some(true) && !now
 }
 
-/// A switch-off ends the session unless the machine was already off for a
-/// reason the operator did not request — see `machine_off_is_estop_driven`.
-
+/// A switch-off ends the session unless the machine was already off for a reason
+/// the operator did not request: a latched probe trip switches it off itself and
+/// leaves the switch to cycle. `poll_machine_on` is where that is decided.
 impl eframe::App for MachineOffGuard {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         self.poll_machine_on();
@@ -670,7 +633,7 @@ impl eframe::App for MachineOffGuard {
 #[cfg(test)]
 mod machine_off_tests {
     #[cfg(feature = "linuxcnc")]
-    use super::{machine_off_edge, machine_off_is_estop_driven};
+    use super::machine_off_edge;
     use super::{resolve_window_mode, WindowMode};
 
     use super::{min_inner_points, window_under_floor};
@@ -758,24 +721,6 @@ mod machine_off_tests {
         assert!(!machine_off_edge(None, false));
         // High on the first read only records the baseline.
         assert!(!machine_off_edge(None, true));
-    }
-
-    /// The drop belongs to the E-stop only when the E-stop was already standing
-    /// before it. The chain is unpowered with the cabinet off, so the E-stop
-    /// report that follows a switch-off is the consequence, never the cause.
-    #[test]
-    #[cfg(feature = "linuxcnc")]
-    fn only_an_estop_already_standing_explains_the_drop() {
-        assert!(machine_off_is_estop_driven(true, false));
-        assert!(
-            !machine_off_is_estop_driven(false, false),
-            "a plain switch-off quits, however the chain reads afterwards"
-        );
-        assert!(
-            machine_off_is_estop_driven(false, true),
-            "probe-trip recovery"
-        );
-        assert!(machine_off_is_estop_driven(true, true));
     }
 }
 
