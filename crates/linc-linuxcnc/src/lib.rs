@@ -2474,17 +2474,19 @@ pub(crate) fn power_on_wanted(state: NmlTaskState, cabinet_on: Option<bool>, arm
 /// Whether a servo alarm should hold the machine off.
 ///
 /// The ready contact is FALSE with the cabinet switched off as well, so the switch
-/// has to agree before this is a fault. `Off` is left alone - the machine is
-/// already where the alarm wants it - and an unread pin fails open, because a
-/// missing HAL pin must not strand the machine.
+/// has to agree before this is a fault. An unread pin fails open: a missing HAL pin
+/// must not strand the machine.
+///
+/// `On` only, not E-STOP RESET: the drives take a moment to come up after the
+/// cabinet switch closes, while the machine-on itself waits three seconds for
+/// `timedelay.pwron`. Acting during the reset fired a false alarm on every session
+/// start and switched off a machine that was still powering up.
 pub(crate) fn servo_alarm_wants_off(
     state: NmlTaskState,
     cabinet_on: Option<bool>,
     servo_alarm: Option<bool>,
 ) -> bool {
-    servo_alarm == Some(true)
-        && cabinet_on == Some(true)
-        && !matches!(state, NmlTaskState::Off | NmlTaskState::Unknown(_))
+    servo_alarm == Some(true) && cabinet_on == Some(true) && state == NmlTaskState::On
 }
 
 fn machine_units_code(linear_units: &str) -> &'static str {
@@ -2901,8 +2903,8 @@ mod tests {
         use linuxcnc_nml::TaskState as S;
         assert!(servo_alarm_wants_off(S::On, Some(true), Some(true)));
         assert!(
-            servo_alarm_wants_off(S::EstopReset, Some(true), Some(true)),
-            "a machine being reset into service is held back too"
+            !servo_alarm_wants_off(S::EstopReset, Some(true), Some(true)),
+            "the drives are still coming up while the machine-on waits its three seconds"
         );
         assert!(
             !servo_alarm_wants_off(S::On, Some(false), Some(true)),
