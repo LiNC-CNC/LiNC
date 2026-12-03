@@ -701,4 +701,7 @@ pub(crate) struct ChromeUi {
     pub alarm_id_seen: u64,
     pub last_connection: Option<bool>,
     pub last_protect: Option<bool>,
+    /// Latest servo-alarm reading, so the log gets one entry per episode rather
+    /// than one per frame.
+    pub last_servo_alarm: Option<bool>,
 }

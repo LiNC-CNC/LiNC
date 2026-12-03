@@ -106,6 +106,10 @@ pub struct NmlBackend {
     /// ours to undo: set while the task reports ON, cleared once the machine has
     /// been asked for again or powered off on purpose.
     power_armed: bool,
+    /// The task state a servo alarm last asked OFF for. One attempt per state:
+    /// the poll runs tens of times a second and must not refill the NML buffer,
+    /// but a machine powered on again under a standing alarm must go off again.
+    servo_alarm_off_for: Option<NmlTaskState>,
 }
 
 /// How long the IO process may take to publish a reloaded tool table.
@@ -223,6 +227,7 @@ impl NmlBackend {
             program_line_logged: false,
             held_for_error: false,
             power_armed: false,
+            servo_alarm_off_for: None,
             tool_table,
             tool_state,
             tool_restore,
@@ -293,9 +298,21 @@ impl NmlBackend {
             .as_ref()
             .and_then(|hal| hal.read("linc.machine-on"))
             .and_then(|value| value.as_bool());
+        // The drives' ready contact, read beside the switch: FALSE means a drive
+        // is alarming, but also means the cabinet is off, so only the pair says
+        // anything.
+        snapshot.servo_alarm = self
+            .hal
+            .as_ref()
+            .and_then(|hal| hal.read("linc.servo-alarm"))
+            .and_then(|value| value.as_bool());
         // An E-stop takes the machine off and leaves the cabinet switch holding
         // its edge-only pin high, so this is the one place that can put it back.
-        self.service_power(status.task.state, snapshot.cabinet_on);
+        self.service_power(
+            status.task.state,
+            snapshot.cabinet_on,
+            snapshot.servo_alarm,
+        );
         // Per-axis load. LinuxCNC's status carries no servo load, so the only
         // source is a HAL pin, and SnapshotBuilder owns no HAL reader: the pins
         // are read here. An axis with no configured pin publishes no row at all,
@@ -561,7 +578,34 @@ impl NmlBackend {
     /// to machines that were actually running: an E-stop on a machine that was
     /// already off powers nothing up, and a deliberate power-off — the probe
     /// trip's `linc.machine-off` — clears it.
-    fn service_power(&mut self, state: NmlTaskState, cabinet_on: Option<bool>) {
+    fn service_power(
+        &mut self,
+        state: NmlTaskState,
+        cabinet_on: Option<bool>,
+        servo_alarm: Option<bool>,
+    ) {
+        // A drive that is not ready holds the machine off, and takes it off again
+        // if it drops out mid-run. That cannot be done in the HAL: the ready
+        // contact reads FALSE with the cabinet switched off too, so it cannot go
+        // in the E-stop chain, and a HAL pulse on halui.machine.off is refused
+        // while the task is in E-stop and lost for good - the machine then runs on
+        // with a faulted drive. Here it is a state with one attempt per task
+        // state, so a refusal is not retried every poll but a machine powered on
+        // again is turned off again.
+        if servo_alarm_wants_off(state, cabinet_on, servo_alarm) {
+            self.power_armed = false;
+            if self.servo_alarm_off_for != Some(state) {
+                self.servo_alarm_off_for = Some(state);
+                log::warn!(
+                    "servo alarm: the drives are not ready, holding the machine off"
+                );
+                if let Err(error) = self.nml_send(&NmlCommand::SetState(NmlTaskState::Off)) {
+                    log::warn!("could not switch the machine off after a servo alarm: {error}");
+                }
+            }
+            return;
+        }
+        self.servo_alarm_off_for = None;
         match state {
             NmlTaskState::On => {
                 self.power_armed = true;
@@ -2427,6 +2471,22 @@ pub(crate) fn power_on_wanted(state: NmlTaskState, cabinet_on: Option<bool>, arm
     armed && cabinet_on == Some(true) && state == NmlTaskState::EstopReset
 }
 
+/// Whether a servo alarm should hold the machine off.
+///
+/// The ready contact is FALSE with the cabinet switched off as well, so the switch
+/// has to agree before this is a fault. `Off` is left alone - the machine is
+/// already where the alarm wants it - and an unread pin fails open, because a
+/// missing HAL pin must not strand the machine.
+pub(crate) fn servo_alarm_wants_off(
+    state: NmlTaskState,
+    cabinet_on: Option<bool>,
+    servo_alarm: Option<bool>,
+) -> bool {
+    servo_alarm == Some(true)
+        && cabinet_on == Some(true)
+        && !matches!(state, NmlTaskState::Off | NmlTaskState::Unknown(_))
+}
+
 fn machine_units_code(linear_units: &str) -> &'static str {
     match linear_units.trim().to_ascii_lowercase().as_str() {
         "inch" | "inches" | "in" => "G20",
@@ -2831,6 +2891,35 @@ mod tests {
         assert!(!hold_wanted(M::Mdi, S::On, I::Reading, false));
         assert!(!hold_wanted(M::Auto, S::Off, I::Reading, false));
         assert!(!hold_wanted(M::Auto, S::Estop, I::Reading, false));
+    }
+
+    /// A drive that is not ready holds the machine off, but only while the
+    /// machine is meant to be on: the ready contact is FALSE with the cabinet
+    /// switched off as well, and that is not a fault.
+    #[test]
+    fn a_servo_alarm_holds_the_machine_off() {
+        use linuxcnc_nml::TaskState as S;
+        assert!(servo_alarm_wants_off(S::On, Some(true), Some(true)));
+        assert!(
+            servo_alarm_wants_off(S::EstopReset, Some(true), Some(true)),
+            "a machine being reset into service is held back too"
+        );
+        assert!(
+            !servo_alarm_wants_off(S::On, Some(false), Some(true)),
+            "the cabinet is off: not ready is normal"
+        );
+        assert!(
+            !servo_alarm_wants_off(S::On, Some(true), Some(false)),
+            "ready drives are not a fault"
+        );
+        assert!(
+            !servo_alarm_wants_off(S::On, Some(true), None),
+            "an unread pin must not strand the machine"
+        );
+        assert!(
+            !servo_alarm_wants_off(S::Off, Some(true), Some(true)),
+            "already where the alarm wants it"
+        );
     }
 
     /// The cabinet switch is a level; `halui.machine.on` takes an edge. The one

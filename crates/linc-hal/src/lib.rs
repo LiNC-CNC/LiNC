@@ -5,7 +5,7 @@
 //! development machine without a running HAL.
 //!
 //! There is deliberately no arbitrary pin-name write API. The only outputs
-//! exposed by [`LincHal`] are the five declared `linc.*` pins. [`HalReader`]
+//! exposed by [`LincHal`] are the declared `linc.*` pins. [`HalReader`]
 //! is the separate, read-only side: it can read any pin but has no write
 //! method. [`browser`] adds the read-only enumeration HAL itself does not
 //! expose here, by parsing `halcmd` show output.
@@ -416,6 +416,10 @@ pub struct LincHal {
     /// trip's machine-off level stands: that edge is the off half of the toggle
     /// that re-powers the machine.
     machine_on: HalPin,
+    /// Servo drive alarm: the drives' ready contact, wired through the post-GUI
+    /// HAL. TRUE means every drive is powered and healthy, so the interesting
+    /// value is FALSE while the machine is meant to be on.
+    servo_alarm: HalPin,
     last_confirm: bool,
 }
 
@@ -446,6 +450,8 @@ impl LincHal {
         // Input pin: HAL owns the value. Nothing nets it in a simulation, where
         // it stays low and no edge is ever seen.
         let machine_on = component.bit_in("machine-on")?;
+        // Input pin: the drives' ready contact, HAL-owned like machine-on.
+        let servo_alarm = component.bit_in("servo-alarm")?;
         unsafe {
             *hmi_alive.bit() = 0;
             *tool_change_confirm.bit() = 0;
@@ -458,7 +464,7 @@ impl LincHal {
         }
         component.ready()?;
         log::info!(
-            "created linc.* HAL pins (hmi-alive, tool-change-confirm, status-display, jog-increment, jog-speed, machine-off, net-safe, program-ok outputs; machine-on input)"
+            "created linc.* HAL pins (hmi-alive, tool-change-confirm, status-display, jog-increment, jog-speed, machine-off, net-safe, program-ok outputs; machine-on, servo-alarm inputs)"
         );
         Ok(Self {
             component,
@@ -471,6 +477,7 @@ impl LincHal {
             net_safe,
             program_ok,
             machine_on,
+            servo_alarm,
             last_confirm: false,
         })
     }
@@ -490,6 +497,12 @@ impl LincHal {
     /// is only ever read here.
     pub fn machine_on(&self) -> bool {
         unsafe { *self.machine_on.bit() != 0 }
+    }
+
+    /// Level of the `linc.servo-alarm` input pin: the drives' ready contact,
+    /// FALSE when a drive is alarming or the drives have no power.
+    pub fn servo_alarm(&self) -> bool {
+        unsafe { *self.servo_alarm.bit() != 0 }
     }
 
     pub fn output_names(&self) -> [&'static str; LincOutput::ALLOWED.len()] {

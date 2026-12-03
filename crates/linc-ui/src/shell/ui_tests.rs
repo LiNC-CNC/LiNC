@@ -11692,6 +11692,55 @@ fn the_strip_carries_no_machine_control() {
 /// The toolpath card draws the document in front: the prepared file's own path
 /// with no live layer, and the loaded program's path with the trail, tool head
 /// and executing-line marker that belong to the run.
+/// A servo alarm is the drives' ready contact opening while the cabinet switch is
+/// on. It is one entry per episode, its clearing is a message rather than a second
+/// alarm, and "not ready" with the cabinet switched off is not a fault at all -
+/// that is what the machine looks like every time it is turned off.
+///
+/// The service is driven directly: the simulated backend owns the snapshot and
+/// would overwrite the fields under a frame, and what is under test is the log,
+/// not the poll.
+#[test]
+fn a_servo_alarm_is_reported_once_per_episode() {
+    let mut harness = ProbeHarness::new(PanelMode::Auto, false, true);
+    let (messages_before, alarms_before) = harness.app.log_counts();
+
+    harness.app.snapshot.cabinet_on = Some(true);
+    harness.app.snapshot.servo_alarm = Some(true);
+    harness.app.service_servo_alarm();
+    let (_, alarms) = harness.app.log_counts();
+    assert_eq!(alarms, alarms_before + 1, "one alarm");
+
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        harness.app.log_counts().1,
+        alarms,
+        "a standing alarm is not re-logged"
+    );
+
+    harness.app.snapshot.servo_alarm = Some(false);
+    harness.app.service_servo_alarm();
+    let (messages, alarms) = harness.app.log_counts();
+    assert_eq!(
+        alarms,
+        alarms_before + 1,
+        "the alarm stays in the log; the recovery is not a second one"
+    );
+    assert!(
+        messages > messages_before,
+        "the drives coming back is reported as a message"
+    );
+
+    harness.app.snapshot.cabinet_on = Some(false);
+    harness.app.snapshot.servo_alarm = Some(true);
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        harness.app.log_counts().1,
+        alarms_before + 1,
+        "not ready with the cabinet switched off is not a fault"
+    );
+}
+
 #[test]
 fn the_toolpath_card_draws_the_document_in_front_with_the_live_layer_only_on_the_program() {
     let (_dir, mut app) = make_app(PanelMode::Auto);

@@ -30,6 +30,42 @@ pub(super) fn register_signature(register: &linc_core::model::AxisMap<f64>) -> V
 }
 
 impl LincApp {
+    /// Report a servo alarm, once per episode.
+    ///
+    /// The backend is what holds the machine off (`servo_alarm_wants_off`); this
+    /// is the half the operator reads, and it belongs in the log rather than on
+    /// one page: a drive that dropped out stops the machine, and the reason has
+    /// to be visible from wherever he happens to be looking.
+    ///
+    /// The pair matters: `linc.servo-alarm` reads FALSE with the cabinet switched
+    /// off as well, so only "not ready while the switch is on" is a fault.
+    pub(super) fn service_servo_alarm(&mut self) {
+        let alarm = matches!(
+            (self.snapshot.servo_alarm, self.snapshot.cabinet_on),
+            (Some(true), Some(true))
+        );
+        match self.chrome.last_servo_alarm {
+            Some(previous) if previous == alarm => return,
+            Some(true) if !alarm => self.log_ui(
+                AlarmSeverity::Info,
+                AlarmSource::Hal,
+                "SERVO-READY",
+                "servo ready: the drives report ready again",
+            ),
+            _ if alarm => {
+                self.log_ui(
+                    AlarmSeverity::Warning,
+                    AlarmSource::Hal,
+                    "SERVO-ALARM",
+                    "servo alarm: a drive is not ready, the machine is held off",
+                );
+                self.toast_for("SERVO ALARM", theme::ERROR, 6);
+            }
+            _ => {}
+        }
+        self.chrome.last_servo_alarm = Some(alarm);
+    }
+
     pub fn sync(&mut self) {
         self.poll_backend();
         // A controller check is a child process on a worker thread: its verdict
@@ -50,6 +86,7 @@ impl LincApp {
         }
 
         self.sync_program();
+        self.service_servo_alarm();
         self.service_cycle_start();
         self.sync_offsets_from_snapshot(false);
         self.sync_tools_from_snapshot(false);

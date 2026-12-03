@@ -1592,6 +1592,13 @@ pub struct MachineSnapshot {
     /// cannot see.
     #[serde(default)]
     pub cabinet_on: Option<bool>,
+    /// Servo drive alarm, `linc.servo-alarm`: the drives' ready contact, TRUE
+    /// while every drive is powered and healthy. It reads FALSE with the machine
+    /// off as well, so it only means a fault in the company of
+    /// [`Self::cabinet_on`]; `None` when the pin is absent, which fails closed the
+    /// same way `cabinet_on` does.
+    #[serde(default)]
+    pub servo_alarm: Option<bool>,
     pub task: TaskState,
     /// The move being executed, for the two questions the display asks of it:
     /// whether the following error means anything, and whether to step back.
@@ -1666,6 +1673,7 @@ impl MachineSnapshot {
             machine_name: String::new(),
             simulated: false,
             cabinet_on: None,
+            servo_alarm: None,
             task: TaskState::default(),
             motion_kind: MotionKind::None,
             machine: MachineState::default(),
