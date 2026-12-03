@@ -3187,11 +3187,7 @@ mod tests {
         );
 
         view.show_live_trail = false;
-        assert_eq!(
-            view.head_tip(),
-            None,
-            "a hidden trail has no head to offer"
-        );
+        assert_eq!(view.head_tip(), None, "a hidden trail has no head to offer");
     }
 
     /// The live trail is the machine's tool-tip path, while the program path is
