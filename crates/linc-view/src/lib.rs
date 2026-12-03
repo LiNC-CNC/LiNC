@@ -309,6 +309,23 @@ impl<'a> TrajectoryView<'a> {
             position[2] + self.live_trail_shift[2],
         ]
     }
+
+    /// Where the amber tool head goes, in the frame the trail is drawn in.
+    ///
+    /// The caller's `tool_tip` wins; it is the machine's own position and is set
+    /// by every card that shows the run. The trail's last point is only a
+    /// fallback for a caller that did not set one - and only while the trail
+    /// itself is being drawn, because the trail is the machine layer: a card that
+    /// puts a *file* in front clears `tool_tip` and leaves the snapshot's trail
+    /// slice in place, and the fallback then put a moving head on a drawing that
+    /// is not the run (the prepared document behind it).
+    pub fn head_tip(&self) -> Option<[f64; 3]> {
+        self.tool_tip.or_else(|| {
+            self.show_live_trail
+                .then(|| self.live_trail.last().map(|point| point.position))
+                .flatten()
+        })
+    }
 }
 
 /// The card's orthographic camera: the fit, the orbit and the pan in one
@@ -1656,11 +1673,7 @@ pub fn draw_trajectory(ui: &mut Ui, view: &mut TrajectoryView<'_>) -> Response {
     }
     // Live tool position. Amber, matching the accepted mockup, so the toolhead
     // is distinguishable from the green live trail it sits on.
-    if let Some(tip) = view
-        .tool_tip
-        .or_else(|| view.live_trail.last().map(|point| point.position))
-        .map(|tip| view.trail_point(tip))
-    {
+    if let Some(tip) = view.head_tip().map(|tip| view.trail_point(tip)) {
         let pos = projection.project(tip);
         // An inverted triangle whose point sits exactly on the tool position:
         // the tip is the datum, so the shape has to end there rather than be
@@ -3150,6 +3163,35 @@ mod tests {
 
     fn hop(pos: [f64; 3], rapid: bool) -> TrailPoint {
         TrailPoint::new(pos, rapid)
+    }
+
+    /// The head is the machine's tool tip when the caller sets one, and the
+    /// trail's last point only while the trail itself is drawn. A card showing a
+    /// file that is not running clears `tool_tip` and hides the trail - the slice
+    /// is still the snapshot's - and the head must not fall back to it, or a
+    /// moving toolhead appears on the prepared document's drawing.
+    #[test]
+    fn a_head_without_a_tool_tip_needs_the_trail_to_be_drawn() {
+        let preview = Preview::empty();
+        let trail = [hop([0.0, 0.0, 0.0], false), hop([10.0, 0.0, 0.0], false)];
+        let mut view = TrajectoryView::new(&preview, &trail, MachineVariant::Mill);
+
+        view.tool_tip = Some([3.0, 4.0, 5.0]);
+        assert_eq!(view.head_tip(), Some([3.0, 4.0, 5.0]), "the tip wins");
+
+        view.tool_tip = None;
+        assert_eq!(
+            view.head_tip(),
+            Some([10.0, 0.0, 0.0]),
+            "the trail's last point stands in for it"
+        );
+
+        view.show_live_trail = false;
+        assert_eq!(
+            view.head_tip(),
+            None,
+            "a hidden trail has no head to offer"
+        );
     }
 
     /// The live trail is the machine's tool-tip path, while the program path is

@@ -2044,6 +2044,11 @@ pub fn trajectory(
         eaten_through(&app.graph_style, &app.snapshot.program),
     );
     if !layers.live {
+        // The machine layer goes as a whole: the trail slice too, not just the
+        // flag that draws it. A prepared document is in front here, and the head
+        // fell back to the trail's last point while the trail was merely hidden -
+        // a moving toolhead on a drawing of a file that is not running.
+        view.live_trail = &[];
         view.show_live_trail = false;
         view.tool_tip = None;
         view.current_line = None;
