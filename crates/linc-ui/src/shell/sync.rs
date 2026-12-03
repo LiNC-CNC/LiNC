@@ -40,9 +40,11 @@ impl LincApp {
     /// The pair matters: `linc.servo-alarm` reads FALSE with the cabinet switched
     /// off as well, so only "not ready while the switch is on" is a fault.
     pub(super) fn service_servo_alarm(&mut self) {
-        // Re-armed with every machine-off: releasing the E-stop enables the drives
-        // again, and their ready contact takes a moment to close.
-        if !self.snapshot.machine.on {
+        // The drives are enabled by `output-05` = pwron AND estop-clear, so that pair
+        // arms the ready latch: until the contact has closed once since they were
+        // enabled, an open contact is the drives coming up. That covers the cabinet
+        // switch closing and the E-stop being released.
+        if self.snapshot.cabinet_on != Some(true) || self.snapshot.estop_chain == Some(false) {
             self.chrome.servo_seen_ready = false;
         }
         if self.snapshot.servo_alarm == Some(false) {
@@ -58,11 +60,12 @@ impl LincApp {
             (self.snapshot.servo_alarm, self.snapshot.cabinet_on),
             (Some(true), Some(true))
         ) && self.chrome.servo_seen_ready
-            && self.snapshot.machine.on
             // An open chain means we are switching the drives off ourselves, and
             // their ready contact opens a moment later while the snapshot still
             // reads "on". Only positive evidence suppresses the alarm.
             && self.snapshot.estop_chain != Some(false);
+        // `machine.on` is deliberately not required: a real fault aborts the program
+        // by itself, and that is exactly the case worth reporting.
         match self.chrome.last_servo_alarm {
             Some(previous) if previous == alarm => return,
             Some(true) if !alarm => self.log_ui(
@@ -76,7 +79,7 @@ impl LincApp {
                     AlarmSeverity::Warning,
                     AlarmSource::Hal,
                     "SERVO-ALARM",
-                    "servo alarm: a drive is not ready, the machine is held off",
+                    "servo alarm: the drives are not ready",
                 );
                 self.toast_for("SERVO ALARM", theme::ERROR, 6);
             }

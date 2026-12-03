@@ -110,6 +110,8 @@ pub struct NmlBackend {
     /// the poll runs tens of times a second and must not refill the NML buffer,
     /// but a machine powered on again under a standing alarm must go off again.
     servo_alarm_off_for: Option<NmlTaskState>,
+    /// The standing alarm has been logged. One line per episode, not per poll.
+    servo_alarm_reported: bool,
     /// The drives have reported ready at least once since this process started.
     servo_ready_seen: bool,
 }
@@ -230,6 +232,7 @@ impl NmlBackend {
             held_for_error: false,
             power_armed: false,
             servo_alarm_off_for: None,
+            servo_alarm_reported: false,
             servo_ready_seen: false,
             tool_table,
             tool_state,
@@ -605,34 +608,34 @@ impl NmlBackend {
         // with a faulted drive. Here it is a state with one attempt per task
         // state, so a refusal is not retried every poll but a machine powered on
         // again is turned off again.
-        // Re-armed with every machine-off, not once per session: releasing the
-        // E-stop enables the drives again and their ready contact takes a moment to
-        // close, so the first reading after the machine goes back on is FALSE and is
-        // the machine coming back, not a fault. Without this the release switched the
-        // machine off again on the same poll it had switched it on.
-        if state != NmlTaskState::On {
+        // The drives are enabled by `output-05` = pwron AND estop-clear, so that pair
+        // arms the ready latch: until the contact has closed once since they were
+        // enabled, an open contact is the drives coming up. That covers the cabinet
+        // switch closing and the E-stop being released without either being a fault,
+        // and it is re-armed on every machine-off because the drives are.
+        if cabinet_on != Some(true) || estop_chain == Some(false) {
             self.servo_ready_seen = false;
         }
         if servo_alarm == Some(false) {
             self.servo_ready_seen = true;
         }
-        if servo_alarm_wants_off(
-            state,
-            cabinet_on,
-            servo_alarm,
-            self.servo_ready_seen,
-            estop_chain,
-        ) {
+        if servo_alarm_is_fault(cabinet_on, servo_alarm, self.servo_ready_seen, estop_chain) {
             self.power_armed = false;
-            if self.servo_alarm_off_for != Some(state) {
+            if !self.servo_alarm_reported {
+                self.servo_alarm_reported = true;
+                log::warn!("servo alarm: the drives are not ready");
+            }
+            // Something to switch off only while the task still believes it is on: a
+            // fault that has already aborted the program is reported, not chased.
+            if state == NmlTaskState::On && self.servo_alarm_off_for != Some(state) {
                 self.servo_alarm_off_for = Some(state);
-                log::warn!("servo alarm: the drives are not ready, holding the machine off");
                 if let Err(error) = self.nml_send(&NmlCommand::SetState(NmlTaskState::Off)) {
                     log::warn!("could not switch the machine off after a servo alarm: {error}");
                 }
             }
             return;
         }
+        self.servo_alarm_reported = false;
         self.servo_alarm_off_for = None;
         match state {
             NmlTaskState::On => {
@@ -2499,21 +2502,18 @@ pub(crate) fn power_on_wanted(state: NmlTaskState, cabinet_on: Option<bool>, arm
     armed && cabinet_on == Some(true) && state == NmlTaskState::EstopReset
 }
 
-/// Whether a servo alarm should hold the machine off.
+/// Whether the drives' ready contact being open is a fault.
 ///
-/// The ready contact is FALSE with the cabinet switched off as well, so the switch
-/// has to agree before this is a fault. An unread pin fails open: a missing HAL pin
-/// must not strand the machine.
+/// The contact is open with the cabinet switched off as well, so the switch has to
+/// agree; an open E-stop chain means the drives were switched off by us; and a
+/// contact that has not closed once since the drives were enabled is the drives
+/// coming up, not a fault. Only positive evidence suppresses the report, so a pin
+/// that is not wired cannot hide a real one.
 ///
-/// `On` only, not E-STOP RESET: the drives take a moment to come up after the
-/// cabinet switch closes, while the machine-on itself waits three seconds for
-/// `timedelay.pwron`. Acting during the reset fired a false alarm on every session
-/// start and switched off a machine that was still powering up.
-///
-/// `ready_seen` is that argument one step further: until the drives have reported
-/// ready once, "not ready" is a machine coming up rather than a fault.
-pub(crate) fn servo_alarm_wants_off(
-    state: NmlTaskState,
+/// The task's state is deliberately not part of this: a real drive fault stops the
+/// machine by itself (a following error aborts the task), and that is exactly the
+/// case an operator needs to be told about.
+pub(crate) fn servo_alarm_is_fault(
     cabinet_on: Option<bool>,
     servo_alarm: Option<bool>,
     ready_seen: bool,
@@ -2521,11 +2521,7 @@ pub(crate) fn servo_alarm_wants_off(
 ) -> bool {
     servo_alarm == Some(true)
         && cabinet_on == Some(true)
-        && state == NmlTaskState::On
         && ready_seen
-        // An open chain is us switching the drives off, not a drive fault: the ready
-        // contact opens a moment later, while the task still reads ON. Only positive
-        // evidence suppresses the alarm, so an unwired pin cannot hide a real fault.
         && estop_chain != Some(false)
 }
 
@@ -2935,50 +2931,46 @@ mod tests {
         assert!(!hold_wanted(M::Auto, S::Estop, I::Reading, false));
     }
 
-    /// A drive that is not ready holds the machine off, but only while the
-    /// machine is meant to be on: the ready contact is FALSE with the cabinet
-    /// switched off as well, and that is not a fault.
+    /// A drive that is not ready is a fault, whichever state the task is in: a real
+    /// fault aborts the program by itself, so requiring the task to be ON would only
+    /// report the faults that had not stopped the machine yet.
     #[test]
-    fn a_servo_alarm_holds_the_machine_off() {
+    fn a_servo_alarm_is_a_fault_when_the_drives_should_be_ready() {
         use linuxcnc_nml::TaskState as S;
-        assert!(servo_alarm_wants_off(
-            S::On,
+        assert!(servo_alarm_is_fault(
             Some(true),
             Some(true),
             true,
             Some(true)
         ));
         assert!(
-            !servo_alarm_wants_off(S::EstopReset, Some(true), Some(true), true, Some(true)),
-            "the drives are still coming up while the machine-on waits its three seconds"
+            servo_alarm_is_fault(Some(true), Some(true), true, Some(true)),
+            "the task state plays no part"
+        );
+        let _ = S::On;
+        assert!(
+            !servo_alarm_is_fault(Some(true), Some(true), false, Some(true)),
+            "the drives have not closed their contact since they were enabled"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(false), Some(true), true, Some(true)),
-            "the cabinet is off: not ready is normal"
-        );
-        assert!(
-            !servo_alarm_wants_off(S::On, Some(true), Some(false), true, Some(true)),
-            "ready drives are not a fault"
-        );
-        assert!(
-            !servo_alarm_wants_off(S::On, Some(true), None, true, Some(true)),
-            "an unread pin must not strand the machine"
-        );
-        assert!(
-            !servo_alarm_wants_off(S::On, Some(true), Some(true), true, Some(false)),
+            !servo_alarm_is_fault(Some(true), Some(true), true, Some(false)),
             "the mushroom is pressed: we switched the drives off ourselves"
         );
         assert!(
-            servo_alarm_wants_off(S::On, Some(true), Some(true), true, None),
+            servo_alarm_is_fault(Some(true), Some(true), true, None),
             "an unwired chain pin must not hide a fault"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(true), Some(true), false, Some(true)),
-            "the drives have never been ready: this is the way up, not a fault"
+            !servo_alarm_is_fault(Some(false), Some(true), true, Some(true)),
+            "the cabinet is off: not ready is normal"
         );
         assert!(
-            !servo_alarm_wants_off(S::Off, Some(true), Some(true), true, Some(true)),
-            "already where the alarm wants it"
+            !servo_alarm_is_fault(Some(true), Some(false), true, Some(true)),
+            "ready drives are not a fault"
+        );
+        assert!(
+            !servo_alarm_is_fault(Some(true), None, true, Some(true)),
+            "an unread pin is not evidence of a fault"
         );
     }
 

@@ -11708,11 +11708,13 @@ fn a_servo_alarm_is_reported_once_per_episode() {
     harness.app.snapshot.cabinet_on = Some(true);
     harness.app.snapshot.estop_chain = Some(true);
     let (messages_before, alarms_before) = harness.app.log_counts();
+    let alarms = |harness: &ProbeHarness| harness.app.log_counts().1;
 
+    // The way up: the contact is open until the drives have powered up.
     harness.app.snapshot.servo_alarm = Some(true);
     harness.app.service_servo_alarm();
     assert_eq!(
-        harness.app.log_counts().1,
+        alarms(&harness),
         alarms_before,
         "the drives have never been ready: this is the machine coming up"
     );
@@ -11720,83 +11722,89 @@ fn a_servo_alarm_is_reported_once_per_episode() {
     harness.app.snapshot.servo_alarm = Some(false);
     harness.app.service_servo_alarm();
     assert_eq!(
-        harness.app.log_counts().1,
+        alarms(&harness),
         alarms_before,
         "and seeing them ready is not news either"
     );
 
+    // A real fault, mid-run.
     harness.app.snapshot.servo_alarm = Some(true);
     harness.app.service_servo_alarm();
-    assert_eq!(harness.app.log_counts().1, alarms_before + 1, "one alarm");
-
+    assert_eq!(alarms(&harness), alarms_before + 1, "one alarm");
     harness.app.service_servo_alarm();
     assert_eq!(
-        harness.app.log_counts().1,
+        alarms(&harness),
         alarms_before + 1,
         "a standing alarm is not re-logged"
     );
 
     harness.app.snapshot.servo_alarm = Some(false);
     harness.app.service_servo_alarm();
-    let (messages, alarms) = harness.app.log_counts();
     assert_eq!(
-        alarms,
+        alarms(&harness),
         alarms_before + 1,
         "the alarm stays in the log; the recovery is not a second one"
     );
     assert!(
-        messages > messages_before,
+        harness.app.log_counts().0 > messages_before,
         "the drives coming back is reported as a message"
     );
 
+    // The cabinet switch off is not a fault.
     harness.app.snapshot.cabinet_on = Some(false);
     harness.app.snapshot.servo_alarm = Some(true);
     harness.app.service_servo_alarm();
     assert_eq!(
-        harness.app.log_counts().1,
+        alarms(&harness),
         alarms_before + 1,
         "not ready with the cabinet switched off is not a fault"
     );
 
+    // A fault that has already stopped the machine by itself - the case that was
+    // silent, because the machine is no longer on when it gets reported.
     harness.app.snapshot.cabinet_on = Some(true);
     harness.app.snapshot.machine.on = false;
-    harness.app.service_servo_alarm();
-    assert_eq!(
-        harness.app.log_counts().1,
-        alarms_before + 1,
-        "and neither is it while the machine is still coming up"
-    );
-
-    // Releasing the E-stop is the same situation again: the machine goes back on
-    // while the drives are still closing their ready contact.
-    harness.app.snapshot.machine.on = true;
-    harness.app.service_servo_alarm();
-    assert_eq!(
-        harness.app.log_counts().1,
-        alarms_before + 1,
-        "an E-stop release is not a fault either"
-    );
     harness.app.snapshot.servo_alarm = Some(false);
     harness.app.service_servo_alarm();
     harness.app.snapshot.servo_alarm = Some(true);
     harness.app.service_servo_alarm();
     assert_eq!(
-        harness.app.log_counts().1,
+        alarms(&harness),
         alarms_before + 2,
-        "but a drive that drops out after the machine is back on is"
+        "a fault that has already stopped the machine is still reported"
     );
 
-    // And pressing the mushroom is us switching the drives off: the ready contact
-    // opens straight away, while the snapshot still says the machine is on.
+    // Pressing the mushroom is us switching the drives off.
     harness.app.snapshot.servo_alarm = Some(false);
     harness.app.service_servo_alarm();
     harness.app.snapshot.estop_chain = Some(false);
     harness.app.snapshot.servo_alarm = Some(true);
     harness.app.service_servo_alarm();
     assert_eq!(
-        harness.app.log_counts().1,
+        alarms(&harness),
         alarms_before + 2,
         "the mushroom opening the chain is not a drive fault"
+    );
+
+    // Releasing it, the drives are still closing their contact.
+    harness.app.snapshot.estop_chain = Some(true);
+    harness.app.snapshot.machine.on = true;
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        alarms(&harness),
+        alarms_before + 2,
+        "an E-stop release is not a fault either"
+    );
+
+    // But a drive that drops out once the machine is back up is.
+    harness.app.snapshot.servo_alarm = Some(false);
+    harness.app.service_servo_alarm();
+    harness.app.snapshot.servo_alarm = Some(true);
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        alarms(&harness),
+        alarms_before + 3,
+        "a drive that drops out after the machine is back on is a fault"
     );
 }
 
