@@ -40,6 +40,11 @@ impl LincApp {
     /// The pair matters: `linc.servo-alarm` reads FALSE with the cabinet switched
     /// off as well, so only "not ready while the switch is on" is a fault.
     pub(super) fn service_servo_alarm(&mut self) {
+        // Re-armed with every machine-off: releasing the E-stop enables the drives
+        // again, and their ready contact takes a moment to close.
+        if !self.snapshot.machine.on {
+            self.chrome.servo_seen_ready = false;
+        }
         if self.snapshot.servo_alarm == Some(false) {
             self.chrome.servo_seen_ready = true;
         }

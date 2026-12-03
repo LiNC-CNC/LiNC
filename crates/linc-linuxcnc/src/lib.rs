@@ -591,6 +591,14 @@ impl NmlBackend {
         // with a faulted drive. Here it is a state with one attempt per task
         // state, so a refusal is not retried every poll but a machine powered on
         // again is turned off again.
+        // Re-armed with every machine-off, not once per session: releasing the
+        // E-stop enables the drives again and their ready contact takes a moment to
+        // close, so the first reading after the machine goes back on is FALSE and is
+        // the machine coming back, not a fault. Without this the release switched the
+        // machine off again on the same poll it had switched it on.
+        if state != NmlTaskState::On {
+            self.servo_ready_seen = false;
+        }
         if servo_alarm == Some(false) {
             self.servo_ready_seen = true;
         }

@@ -11765,6 +11765,25 @@ fn a_servo_alarm_is_reported_once_per_episode() {
         alarms_before + 1,
         "and neither is it while the machine is still coming up"
     );
+
+    // Releasing the E-stop is the same situation again: the machine goes back on
+    // while the drives are still closing their ready contact.
+    harness.app.snapshot.machine.on = true;
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        harness.app.log_counts().1,
+        alarms_before + 1,
+        "an E-stop release is not a fault either"
+    );
+    harness.app.snapshot.servo_alarm = Some(false);
+    harness.app.service_servo_alarm();
+    harness.app.snapshot.servo_alarm = Some(true);
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        harness.app.log_counts().1,
+        alarms_before + 2,
+        "but a drive that drops out after the machine is back on is"
+    );
 }
 
 #[test]
