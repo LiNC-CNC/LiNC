@@ -704,4 +704,8 @@ pub(crate) struct ChromeUi {
     /// Latest servo-alarm reading, so the log gets one entry per episode rather
     /// than one per frame.
     pub last_servo_alarm: Option<bool>,
+    /// The drives have reported ready at least once since this session started.
+    /// Until they have, "not ready" is a machine that is still coming up, not a
+    /// fault - and a fault reported at every boot is one nobody reads.
+    pub servo_seen_ready: bool,
 }

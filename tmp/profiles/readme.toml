@@ -1,0 +1,19 @@
+# Screenshot profile: the shipped simulation, with runtime state kept in this
+# checkout so a capture never reads or writes the operator's own preferences.
+# The machine paths are absolute because they resolve against this file's
+# directory, not against configs/ where sim.toml lives.
+schema_version = 1
+profile = "readme"
+extends = "/home/jack/CNC/LiNC/configs/sim.toml"
+
+[machine]
+linuxcnc_ini = "/home/jack/CNC/LiNC/configs/sim.ini"
+
+[ui]
+window_title = "LiNC - BaierMill Simulation"
+
+[simulation]
+rio = "/home/jack/CNC/LiNC/hal/rio_sim.py"
+
+[preferences]
+file = "/home/jack/CNC/LiNC/tmp/readme-preferences.toml"

@@ -1,0 +1,35 @@
+last_page = "machine"
+main_view = "coordinates"
+recent_files = [
+    "/home/jack/CNC/LiNC/configs/gcode/3D_Chips.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/arcspiral.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/flowsnake.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/lathe_g7x_quadrants.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/lathe_g7x_face_boring.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/kepras_sp.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/g7x-probe.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/daisy.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/circle_xy.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/blubb.ngc",
+    "/home/jack/CNC/LiNC/configs/gcode/blank.ngc",
+]
+mdi_history = [
+    "G21",
+    "G54",
+    "G0 X-160 Y-58 Z5",
+    "G1 X-190 Y-70 F300",
+    "G21",
+    "G54",
+    "G0 X-160 Y-58 Z5",
+    "G1 X-190 Y-70 F300",
+    "G21",
+    "G54",
+    "G21",
+    "G54",
+    "G21",
+    "G54",
+    "G0 X-160 Y-58 Z5",
+    "G1 X-190 Y-70 F300",
+]
+safety_notice_version = 1
+safety_notice_accepted_at = 1795523376

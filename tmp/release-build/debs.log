@@ -1,0 +1,90 @@
+==> bookworm: using the loaded linc-deb-bookworm (--rebuild to rebuild it)
+==> bookworm: staging and packaging
+==> building amd64 (x86_64-unknown-linux-gnu)
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:20:1
+   |
+20 | authors = ["LiNC contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:21:1
+   |
+21 | repository = "https://example.invalid/linc"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 2 warnings
+   Compiling linc-core v0.4.0 (/home/jack/CNC/LiNC/crates/linc-core)
+   Compiling linc-sim3d v0.4.0 (/home/jack/CNC/LiNC/crates/linc-sim3d)
+warning: linc-sim3d@0.4.0: linc-sim3d: OCCT STEP helper not built (no OCCT headers found (set OPEN_CASCADE_INCLUDE)); STEP import falls back to freecadcmd
+   Compiling linc-hal v0.4.0 (/home/jack/CNC/LiNC/crates/linc-hal)
+   Compiling linc-diag v0.4.0 (/home/jack/CNC/LiNC/crates/linc-diag)
+   Compiling linc-view v0.4.0 (/home/jack/CNC/LiNC/crates/linc-view)
+   Compiling linc-linuxcnc v0.4.0 (/home/jack/CNC/LiNC/crates/linc-linuxcnc)
+   Compiling linc-ui v0.4.0 (/home/jack/CNC/LiNC/crates/linc-ui)
+   Compiling linc-mcp v0.4.0 (/home/jack/CNC/LiNC/crates/linc-mcp)
+   Compiling linc-panel v0.4.0 (/home/jack/CNC/LiNC/crates/linc-panel)
+   Compiling linc-app v0.4.0 (/home/jack/CNC/LiNC/crates/linc-app)
+warning: unused dependency `anyhow`
+ --> crates/linc-core/Cargo.toml:8:1
+  |
+8 | anyhow.workspace = true
+  | ^^^^^^
+  |
+  = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `anyhow`
+warning: `linc-core` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 52.49s
+built dist/bookworm/linc_0.4.0_amd64.deb
+==> bookworm: linc_0.4.0_amd64.deb 11M
+libc6 (>= 2.35), libgcc-s1 (>= 4.2), libstdc++6 (>= 5.2), linuxcnc-uspace (>= 2.9.0~pre1+git20230208.f1270d6ed7), libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libx11-6, libxi6, libxcursor1, libxrandr2, libxcb1, linuxcnc (>= 2.9) | linuxcnc-uspace
+==> trixie: building linc-deb-trixie
+DEPRECATED: The legacy builder is deprecated and will be removed in a future release.
+            Install the buildx component to build images with BuildKit:
+            https://docs.docker.com/go/buildx/
+
+==> trixie: staging and packaging
+==> building amd64 (x86_64-unknown-linux-gnu)
+warning: unused field `authors` in `workspace.package`
+  --> Cargo.toml:20:1
+   |
+20 | authors = ["LiNC contributors"]
+   | ^^^^^^^
+   |
+   = note: `cargo::unused_workspace_package_fields` is set to `warn` by default
+help: consider removing the field `workspace.package.authors`
+warning: unused field `repository` in `workspace.package`
+  --> Cargo.toml:21:1
+   |
+21 | repository = "https://example.invalid/linc"
+   | ^^^^^^^^^^
+   |
+help: consider removing the field `workspace.package.repository`
+warning: workspace (manifest) generated 2 warnings
+   Compiling linc-core v0.4.0 (/home/jack/CNC/LiNC/crates/linc-core)
+   Compiling linc-sim3d v0.4.0 (/home/jack/CNC/LiNC/crates/linc-sim3d)
+warning: linc-sim3d@0.4.0: linc-sim3d: OCCT STEP helper not built (no OCCT headers found (set OPEN_CASCADE_INCLUDE)); STEP import falls back to freecadcmd
+   Compiling linc-hal v0.4.0 (/home/jack/CNC/LiNC/crates/linc-hal)
+   Compiling linc-diag v0.4.0 (/home/jack/CNC/LiNC/crates/linc-diag)
+   Compiling linc-view v0.4.0 (/home/jack/CNC/LiNC/crates/linc-view)
+   Compiling linc-linuxcnc v0.4.0 (/home/jack/CNC/LiNC/crates/linc-linuxcnc)
+   Compiling linc-ui v0.4.0 (/home/jack/CNC/LiNC/crates/linc-ui)
+   Compiling linc-mcp v0.4.0 (/home/jack/CNC/LiNC/crates/linc-mcp)
+   Compiling linc-panel v0.4.0 (/home/jack/CNC/LiNC/crates/linc-panel)
+   Compiling linc-app v0.4.0 (/home/jack/CNC/LiNC/crates/linc-app)
+warning: unused dependency `anyhow`
+ --> crates/linc-core/Cargo.toml:8:1
+  |
+8 | anyhow.workspace = true
+  | ^^^^^^
+  |
+  = note: `cargo::unused_dependencies` is set to `warn` by default
+help: consider removing the dependency on `anyhow`
+warning: `linc-core` (manifest) generated 1 warning
+    Finished `release` profile [optimized] target(s) in 42.52s
+built dist/trixie/linc_0.4.0_amd64.deb
+==> trixie: linc_0.4.0_amd64.deb 11M
+libc6 (>= 2.39), libgcc-s1 (>= 4.2), libstdc++6 (>= 5.2), linuxcnc-uspace (>= 1:2.9.4), libgl1, libegl1, libxkbcommon0, libxkbcommon-x11-0, libwayland-client0, libwayland-cursor0, libwayland-egl1, libx11-6, libxi6, libxcursor1, libxrandr2, libxcb1, linuxcnc (>= 2.9) | linuxcnc-uspace

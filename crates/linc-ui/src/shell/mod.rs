@@ -383,6 +383,7 @@ impl LincApp {
                 last_connection: Some(snapshot.panel.connected),
                 last_protect: Some(snapshot.panel.protect_effective()),
                 last_servo_alarm: snapshot.servo_alarm,
+                servo_seen_ready: snapshot.servo_alarm == Some(false),
             },
             prefs: PrefsUi {
                 keymap: crate::state::Keymap::from_config(&profile.config.keys),

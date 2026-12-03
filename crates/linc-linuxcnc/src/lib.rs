@@ -110,6 +110,8 @@ pub struct NmlBackend {
     /// the poll runs tens of times a second and must not refill the NML buffer,
     /// but a machine powered on again under a standing alarm must go off again.
     servo_alarm_off_for: Option<NmlTaskState>,
+    /// The drives have reported ready at least once since this process started.
+    servo_ready_seen: bool,
 }
 
 /// How long the IO process may take to publish a reloaded tool table.
@@ -228,6 +230,7 @@ impl NmlBackend {
             held_for_error: false,
             power_armed: false,
             servo_alarm_off_for: None,
+            servo_ready_seen: false,
             tool_table,
             tool_state,
             tool_restore,
@@ -308,11 +311,7 @@ impl NmlBackend {
             .and_then(|value| value.as_bool());
         // An E-stop takes the machine off and leaves the cabinet switch holding
         // its edge-only pin high, so this is the one place that can put it back.
-        self.service_power(
-            status.task.state,
-            snapshot.cabinet_on,
-            snapshot.servo_alarm,
-        );
+        self.service_power(status.task.state, snapshot.cabinet_on, snapshot.servo_alarm);
         // Per-axis load. LinuxCNC's status carries no servo load, so the only
         // source is a HAL pin, and SnapshotBuilder owns no HAL reader: the pins
         // are read here. An axis with no configured pin publishes no row at all,
@@ -592,13 +591,14 @@ impl NmlBackend {
         // with a faulted drive. Here it is a state with one attempt per task
         // state, so a refusal is not retried every poll but a machine powered on
         // again is turned off again.
-        if servo_alarm_wants_off(state, cabinet_on, servo_alarm) {
+        if servo_alarm == Some(false) {
+            self.servo_ready_seen = true;
+        }
+        if servo_alarm_wants_off(state, cabinet_on, servo_alarm, self.servo_ready_seen) {
             self.power_armed = false;
             if self.servo_alarm_off_for != Some(state) {
                 self.servo_alarm_off_for = Some(state);
-                log::warn!(
-                    "servo alarm: the drives are not ready, holding the machine off"
-                );
+                log::warn!("servo alarm: the drives are not ready, holding the machine off");
                 if let Err(error) = self.nml_send(&NmlCommand::SetState(NmlTaskState::Off)) {
                     log::warn!("could not switch the machine off after a servo alarm: {error}");
                 }
@@ -2481,12 +2481,16 @@ pub(crate) fn power_on_wanted(state: NmlTaskState, cabinet_on: Option<bool>, arm
 /// cabinet switch closes, while the machine-on itself waits three seconds for
 /// `timedelay.pwron`. Acting during the reset fired a false alarm on every session
 /// start and switched off a machine that was still powering up.
+///
+/// `ready_seen` is that argument one step further: until the drives have reported
+/// ready once, "not ready" is a machine coming up rather than a fault.
 pub(crate) fn servo_alarm_wants_off(
     state: NmlTaskState,
     cabinet_on: Option<bool>,
     servo_alarm: Option<bool>,
+    ready_seen: bool,
 ) -> bool {
-    servo_alarm == Some(true) && cabinet_on == Some(true) && state == NmlTaskState::On
+    servo_alarm == Some(true) && cabinet_on == Some(true) && state == NmlTaskState::On && ready_seen
 }
 
 fn machine_units_code(linear_units: &str) -> &'static str {
@@ -2901,25 +2905,29 @@ mod tests {
     #[test]
     fn a_servo_alarm_holds_the_machine_off() {
         use linuxcnc_nml::TaskState as S;
-        assert!(servo_alarm_wants_off(S::On, Some(true), Some(true)));
+        assert!(servo_alarm_wants_off(S::On, Some(true), Some(true), true));
         assert!(
-            !servo_alarm_wants_off(S::EstopReset, Some(true), Some(true)),
+            !servo_alarm_wants_off(S::EstopReset, Some(true), Some(true), true),
             "the drives are still coming up while the machine-on waits its three seconds"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(false), Some(true)),
+            !servo_alarm_wants_off(S::On, Some(false), Some(true), true),
             "the cabinet is off: not ready is normal"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(true), Some(false)),
+            !servo_alarm_wants_off(S::On, Some(true), Some(false), true),
             "ready drives are not a fault"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(true), None),
+            !servo_alarm_wants_off(S::On, Some(true), None, true),
             "an unread pin must not strand the machine"
         );
         assert!(
-            !servo_alarm_wants_off(S::Off, Some(true), Some(true)),
+            !servo_alarm_wants_off(S::On, Some(true), Some(true), false),
+            "the drives have never been ready: this is the way up, not a fault"
+        );
+        assert!(
+            !servo_alarm_wants_off(S::Off, Some(true), Some(true), true),
             "already where the alarm wants it"
         );
     }

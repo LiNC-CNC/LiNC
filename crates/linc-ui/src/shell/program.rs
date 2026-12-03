@@ -590,7 +590,10 @@ impl LincApp {
         // controller's interpreter runs off it, and the write is held until
         // that verdict lands.
         if let Some(refusal) = self.local_refusal(&content) {
-            self.toast(refusal.replacen("NOT LOADED", "NOT HANDED OFF", 1), theme::ERROR);
+            self.toast(
+                refusal.replacen("NOT LOADED", "NOT HANDED OFF", 1),
+                theme::ERROR,
+            );
             return;
         }
         self.program.pending_handoff = true;

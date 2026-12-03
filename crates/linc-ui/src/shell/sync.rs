@@ -40,10 +40,20 @@ impl LincApp {
     /// The pair matters: `linc.servo-alarm` reads FALSE with the cabinet switched
     /// off as well, so only "not ready while the switch is on" is a fault.
     pub(super) fn service_servo_alarm(&mut self) {
+        if self.snapshot.servo_alarm == Some(false) {
+            self.chrome.servo_seen_ready = true;
+        }
+        // A machine that is still coming up is not faulty. The ready contact is
+        // FALSE from the moment the cabinet switch closes until the drives have
+        // powered up, and the machine-on itself waits three seconds for
+        // `timedelay.pwron`; reporting that window as an alarm put a servo alarm in
+        // the log of every boot. Both halves of the guard are needed: the drives
+        // must have been ready once, and the machine must be on.
         let alarm = matches!(
             (self.snapshot.servo_alarm, self.snapshot.cabinet_on),
             (Some(true), Some(true))
-        );
+        ) && self.chrome.servo_seen_ready
+            && self.snapshot.machine.on;
         match self.chrome.last_servo_alarm {
             Some(previous) if previous == alarm => return,
             Some(true) if !alarm => self.log_ui(

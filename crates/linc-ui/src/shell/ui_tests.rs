@@ -11693,9 +11693,10 @@ fn the_strip_carries_no_machine_control() {
 /// with no live layer, and the loaded program's path with the trail, tool head
 /// and executing-line marker that belong to the run.
 /// A servo alarm is the drives' ready contact opening while the cabinet switch is
-/// on. It is one entry per episode, its clearing is a message rather than a second
-/// alarm, and "not ready" with the cabinet switched off is not a fault at all -
-/// that is what the machine looks like every time it is turned off.
+/// on and the machine is running. It is one entry per episode, its clearing is a
+/// message rather than a second alarm, and the way up is not a fault: the contact is
+/// open from the moment the switch closes until the drives have powered up, which is
+/// why a machine that has never seen its drives ready is left alone.
 ///
 /// The service is driven directly: the simulated backend owns the snapshot and
 /// would overwrite the fields under a frame, and what is under test is the log,
@@ -11703,18 +11704,34 @@ fn the_strip_carries_no_machine_control() {
 #[test]
 fn a_servo_alarm_is_reported_once_per_episode() {
     let mut harness = ProbeHarness::new(PanelMode::Auto, false, true);
+    harness.app.snapshot.machine.on = true;
+    harness.app.snapshot.cabinet_on = Some(true);
     let (messages_before, alarms_before) = harness.app.log_counts();
 
-    harness.app.snapshot.cabinet_on = Some(true);
     harness.app.snapshot.servo_alarm = Some(true);
     harness.app.service_servo_alarm();
-    let (_, alarms) = harness.app.log_counts();
-    assert_eq!(alarms, alarms_before + 1, "one alarm");
+    assert_eq!(
+        harness.app.log_counts().1,
+        alarms_before,
+        "the drives have never been ready: this is the machine coming up"
+    );
+
+    harness.app.snapshot.servo_alarm = Some(false);
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        harness.app.log_counts().1,
+        alarms_before,
+        "and seeing them ready is not news either"
+    );
+
+    harness.app.snapshot.servo_alarm = Some(true);
+    harness.app.service_servo_alarm();
+    assert_eq!(harness.app.log_counts().1, alarms_before + 1, "one alarm");
 
     harness.app.service_servo_alarm();
     assert_eq!(
         harness.app.log_counts().1,
-        alarms,
+        alarms_before + 1,
         "a standing alarm is not re-logged"
     );
 
@@ -11738,6 +11755,15 @@ fn a_servo_alarm_is_reported_once_per_episode() {
         harness.app.log_counts().1,
         alarms_before + 1,
         "not ready with the cabinet switched off is not a fault"
+    );
+
+    harness.app.snapshot.cabinet_on = Some(true);
+    harness.app.snapshot.machine.on = false;
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        harness.app.log_counts().1,
+        alarms_before + 1,
+        "and neither is it while the machine is still coming up"
     );
 }
 
