@@ -420,6 +420,7 @@ pub struct LincHal {
     /// HAL. TRUE means every drive is powered and healthy, so the interesting
     /// value is FALSE while the machine is meant to be on.
     servo_alarm: HalPin,
+    estop_chain: HalPin,
     last_confirm: bool,
 }
 
@@ -452,6 +453,7 @@ impl LincHal {
         let machine_on = component.bit_in("machine-on")?;
         // Input pin: the drives' ready contact, HAL-owned like machine-on.
         let servo_alarm = component.bit_in("servo-alarm")?;
+        let estop_chain = component.bit_in("estop-chain")?;
         unsafe {
             *hmi_alive.bit() = 0;
             *tool_change_confirm.bit() = 0;
@@ -464,7 +466,7 @@ impl LincHal {
         }
         component.ready()?;
         log::info!(
-            "created linc.* HAL pins (hmi-alive, tool-change-confirm, status-display, jog-increment, jog-speed, machine-off, net-safe, program-ok outputs; machine-on, servo-alarm inputs)"
+            "created linc.* HAL pins (hmi-alive, tool-change-confirm, status-display, jog-increment, jog-speed, machine-off, net-safe, program-ok outputs; machine-on, servo-alarm, estop-chain inputs)"
         );
         Ok(Self {
             component,
@@ -478,6 +480,7 @@ impl LincHal {
             program_ok,
             machine_on,
             servo_alarm,
+            estop_chain,
             last_confirm: false,
         })
     }
@@ -503,6 +506,15 @@ impl LincHal {
     /// FALSE when a drive is alarming or the drives have no power.
     pub fn servo_alarm(&self) -> bool {
         unsafe { *self.servo_alarm.bit() != 0 }
+    }
+
+    /// Level of the `linc.estop-chain` input pin: the E-stop chain as the switch
+    /// reads it, before anything has to travel through the task. FALSE means the
+    /// drives are being commanded off, which is not a fault of theirs; the pin is
+    /// separate from `servo-alarm` because the status buffer only learns about the
+    /// E-stop in the next task cycle, and the ready contact opens sooner.
+    pub fn estop_chain(&self) -> bool {
+        unsafe { *self.estop_chain.bit() != 0 }
     }
 
     pub fn output_names(&self) -> [&'static str; LincOutput::ALLOWED.len()] {

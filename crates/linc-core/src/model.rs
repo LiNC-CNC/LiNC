@@ -1599,6 +1599,8 @@ pub struct MachineSnapshot {
     /// same way `cabinet_on` does.
     #[serde(default)]
     pub servo_alarm: Option<bool>,
+    /// The E-stop chain, straight from the switch. See `servo_alarm`.
+    pub estop_chain: Option<bool>,
     pub task: TaskState,
     /// The move being executed, for the two questions the display asks of it:
     /// whether the following error means anything, and whether to step back.
@@ -1674,6 +1676,7 @@ impl MachineSnapshot {
             simulated: false,
             cabinet_on: None,
             servo_alarm: None,
+            estop_chain: None,
             task: TaskState::default(),
             motion_kind: MotionKind::None,
             machine: MachineState::default(),

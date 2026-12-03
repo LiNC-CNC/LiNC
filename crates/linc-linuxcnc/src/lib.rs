@@ -309,9 +309,22 @@ impl NmlBackend {
             .as_ref()
             .and_then(|hal| hal.read("linc.servo-alarm"))
             .and_then(|value| value.as_bool());
+        // The E-stop chain as the switch reads it. `snapshot.machine.estop` is the
+        // task's opinion and arrives a cycle or more later, which is long after the
+        // drives have been switched off and their ready contact has opened.
+        snapshot.estop_chain = self
+            .hal
+            .as_ref()
+            .and_then(|hal| hal.read("linc.estop-chain"))
+            .and_then(|value| value.as_bool());
         // An E-stop takes the machine off and leaves the cabinet switch holding
         // its edge-only pin high, so this is the one place that can put it back.
-        self.service_power(status.task.state, snapshot.cabinet_on, snapshot.servo_alarm);
+        self.service_power(
+            status.task.state,
+            snapshot.cabinet_on,
+            snapshot.servo_alarm,
+            snapshot.estop_chain,
+        );
         // Per-axis load. LinuxCNC's status carries no servo load, so the only
         // source is a HAL pin, and SnapshotBuilder owns no HAL reader: the pins
         // are read here. An axis with no configured pin publishes no row at all,
@@ -582,6 +595,7 @@ impl NmlBackend {
         state: NmlTaskState,
         cabinet_on: Option<bool>,
         servo_alarm: Option<bool>,
+        estop_chain: Option<bool>,
     ) {
         // A drive that is not ready holds the machine off, and takes it off again
         // if it drops out mid-run. That cannot be done in the HAL: the ready
@@ -602,7 +616,13 @@ impl NmlBackend {
         if servo_alarm == Some(false) {
             self.servo_ready_seen = true;
         }
-        if servo_alarm_wants_off(state, cabinet_on, servo_alarm, self.servo_ready_seen) {
+        if servo_alarm_wants_off(
+            state,
+            cabinet_on,
+            servo_alarm,
+            self.servo_ready_seen,
+            estop_chain,
+        ) {
             self.power_armed = false;
             if self.servo_alarm_off_for != Some(state) {
                 self.servo_alarm_off_for = Some(state);
@@ -2497,8 +2517,16 @@ pub(crate) fn servo_alarm_wants_off(
     cabinet_on: Option<bool>,
     servo_alarm: Option<bool>,
     ready_seen: bool,
+    estop_chain: Option<bool>,
 ) -> bool {
-    servo_alarm == Some(true) && cabinet_on == Some(true) && state == NmlTaskState::On && ready_seen
+    servo_alarm == Some(true)
+        && cabinet_on == Some(true)
+        && state == NmlTaskState::On
+        && ready_seen
+        // An open chain is us switching the drives off, not a drive fault: the ready
+        // contact opens a moment later, while the task still reads ON. Only positive
+        // evidence suppresses the alarm, so an unwired pin cannot hide a real fault.
+        && estop_chain != Some(false)
 }
 
 fn machine_units_code(linear_units: &str) -> &'static str {
@@ -2913,29 +2941,43 @@ mod tests {
     #[test]
     fn a_servo_alarm_holds_the_machine_off() {
         use linuxcnc_nml::TaskState as S;
-        assert!(servo_alarm_wants_off(S::On, Some(true), Some(true), true));
+        assert!(servo_alarm_wants_off(
+            S::On,
+            Some(true),
+            Some(true),
+            true,
+            Some(true)
+        ));
         assert!(
-            !servo_alarm_wants_off(S::EstopReset, Some(true), Some(true), true),
+            !servo_alarm_wants_off(S::EstopReset, Some(true), Some(true), true, Some(true)),
             "the drives are still coming up while the machine-on waits its three seconds"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(false), Some(true), true),
+            !servo_alarm_wants_off(S::On, Some(false), Some(true), true, Some(true)),
             "the cabinet is off: not ready is normal"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(true), Some(false), true),
+            !servo_alarm_wants_off(S::On, Some(true), Some(false), true, Some(true)),
             "ready drives are not a fault"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(true), None, true),
+            !servo_alarm_wants_off(S::On, Some(true), None, true, Some(true)),
             "an unread pin must not strand the machine"
         );
         assert!(
-            !servo_alarm_wants_off(S::On, Some(true), Some(true), false),
+            !servo_alarm_wants_off(S::On, Some(true), Some(true), true, Some(false)),
+            "the mushroom is pressed: we switched the drives off ourselves"
+        );
+        assert!(
+            servo_alarm_wants_off(S::On, Some(true), Some(true), true, None),
+            "an unwired chain pin must not hide a fault"
+        );
+        assert!(
+            !servo_alarm_wants_off(S::On, Some(true), Some(true), false, Some(true)),
             "the drives have never been ready: this is the way up, not a fault"
         );
         assert!(
-            !servo_alarm_wants_off(S::Off, Some(true), Some(true), true),
+            !servo_alarm_wants_off(S::Off, Some(true), Some(true), true, Some(true)),
             "already where the alarm wants it"
         );
     }

@@ -11706,6 +11706,7 @@ fn a_servo_alarm_is_reported_once_per_episode() {
     let mut harness = ProbeHarness::new(PanelMode::Auto, false, true);
     harness.app.snapshot.machine.on = true;
     harness.app.snapshot.cabinet_on = Some(true);
+    harness.app.snapshot.estop_chain = Some(true);
     let (messages_before, alarms_before) = harness.app.log_counts();
 
     harness.app.snapshot.servo_alarm = Some(true);
@@ -11783,6 +11784,19 @@ fn a_servo_alarm_is_reported_once_per_episode() {
         harness.app.log_counts().1,
         alarms_before + 2,
         "but a drive that drops out after the machine is back on is"
+    );
+
+    // And pressing the mushroom is us switching the drives off: the ready contact
+    // opens straight away, while the snapshot still says the machine is on.
+    harness.app.snapshot.servo_alarm = Some(false);
+    harness.app.service_servo_alarm();
+    harness.app.snapshot.estop_chain = Some(false);
+    harness.app.snapshot.servo_alarm = Some(true);
+    harness.app.service_servo_alarm();
+    assert_eq!(
+        harness.app.log_counts().1,
+        alarms_before + 2,
+        "the mushroom opening the chain is not a drive fault"
     );
 }
 

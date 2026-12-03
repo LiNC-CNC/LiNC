@@ -58,7 +58,11 @@ impl LincApp {
             (self.snapshot.servo_alarm, self.snapshot.cabinet_on),
             (Some(true), Some(true))
         ) && self.chrome.servo_seen_ready
-            && self.snapshot.machine.on;
+            && self.snapshot.machine.on
+            // An open chain means we are switching the drives off ourselves, and
+            // their ready contact opens a moment later while the snapshot still
+            // reads "on". Only positive evidence suppresses the alarm.
+            && self.snapshot.estop_chain != Some(false);
         match self.chrome.last_servo_alarm {
             Some(previous) if previous == alarm => return,
             Some(true) if !alarm => self.log_ui(
