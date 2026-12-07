@@ -2149,7 +2149,11 @@ HAL pins is still open.
   displays sequence/state and must not interfere with the panel's home pins or
   its PROG.HOME `issue_mdi` actions.
 - Probe routines start only from the explicit `RUN PROBE` action. Never
-  auto-start a probe routine on screen entry or parameter change.
+  auto-start a probe routine on screen entry or parameter change. A routine
+  runs only while the panel is in `MDI` or `AUTO`: the manual modes (`JOG`,
+  `INC`, `MPG`), `EDIT` and the two homing modes refuse the Run before anything
+  is issued, and the refusal raises an error toast naming the mode the panel is
+  in as well as the modes that would accept it.
 - Tool changes start only from the explicit `CHANGE TOOL` action. Manual
   confirmation requires a pending change and a live panel; never auto-confirm.
 - Respect program protect and running state. Program protect is a panel

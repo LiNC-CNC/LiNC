@@ -2,6 +2,7 @@
 
 use egui::Ui;
 use linc_core::command::{MachineCommand, MdiOrigin, ProbeTarget};
+use linc_core::model::PanelMode;
 use linc_core::probe::{
     probe_write_action, ProbeMode, ProbeOperation, ProbeParameters, ProbeWriteAction,
 };
@@ -150,6 +151,22 @@ fn ext_shift_reason(app: &LincApp) -> Option<String> {
     ))
 }
 
+/// A routine is issued as an MDI block, so it runs only in the two modes whose
+/// screen can carry one: MDI and AUTO. The manual modes are read-only, and EDIT
+/// and the two homing modes are not where a routine is started, so the Run is
+/// refused before anything reaches the controller. An unknown or invalid mode
+/// is left to `issue_allowed`, which already fails closed on it.
+pub(crate) fn mode_block_reason(app: &LincApp) -> Option<String> {
+    let mode = app.snapshot.panel.mode.mode()?;
+    if matches!(mode, PanelMode::Mdi | PanelMode::Auto) {
+        return None;
+    }
+    Some(format!(
+        "probe routines run only in MDI or AUTO; the panel is in {}",
+        mode.label()
+    ))
+}
+
 /// The current reason Run is unavailable, or `None` when validation passes.
 /// Keeping this separate from `run` lets the page explain a blocked action
 /// without issuing an invalid command.
@@ -160,6 +177,9 @@ pub(crate) fn run_block_reason(app: &LincApp) -> Option<String> {
     let operation = app.probe.operation()?;
     if let Err(error) = app.snapshot.issue_allowed() {
         return Some(error);
+    }
+    if let Some(reason) = mode_block_reason(app) {
+        return Some(reason);
     }
     let issued = parameters_for_run(&app.probe.params, operation);
     if let Err(error) = issued.validate_for_operation(
@@ -197,6 +217,12 @@ pub fn run(app: &mut LincApp) {
         return;
     };
     if let Some(error) = run_block_reason(app) {
+        // A refused Run can be pressed from the key as well as clicked, so the
+        // page's RUN UNAVAILABLE line is not enough on its own: the mode the
+        // operator has to select is named on a toast that survives the frame.
+        if mode_block_reason(app).is_some() {
+            app.toast(format!("RUN PROBE REFUSED: {error}"), theme::ERROR);
+        }
         app.probe.error = Some(error);
         return;
     }

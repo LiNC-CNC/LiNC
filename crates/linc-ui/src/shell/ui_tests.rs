@@ -7495,6 +7495,105 @@ fn protect_keeps_the_calibration_reset_closed() {
     );
 }
 
+#[test]
+fn probe_run_is_refused_in_every_mode_but_mdi_and_auto() {
+    for mode in [
+        PanelMode::Jog,
+        PanelMode::Inc,
+        PanelMode::Mpg,
+        PanelMode::Edit,
+        PanelMode::Home,
+        PanelMode::ProgHome,
+    ] {
+        let mut harness = ProbeHarness::new(mode, false, true);
+        harness.enter_probe(ProbeCategory::OutsideCorners, "back_left_top_corner");
+        harness.frame(&[]);
+        // Painted before Enter: the page says which mode the routine needs.
+        let reason = harness
+            .app
+            .probe
+            .layout
+            .run_reason_text
+            .clone()
+            .unwrap_or_default();
+        assert!(
+            reason.contains("MDI or AUTO") && reason.contains(mode.label()),
+            "{mode:?}: {reason}"
+        );
+
+        screens::probe::run(&mut harness.app);
+        let error = harness.app.probe.error.clone().unwrap_or_default();
+        assert!(
+            error.contains("MDI or AUTO") && error.contains(mode.label()),
+            "{mode:?}: {error}"
+        );
+        assert!(
+            harness.probe_writes().is_empty(),
+            "{mode:?}: {:?}",
+            harness.sent_debug()
+        );
+        assert!(harness.app.probe.last_run_operation.is_none(), "{mode:?}");
+        // The refusal that asks for a mode change also raises a toast, so a
+        // Run pressed from the key is not answered by a line of small text.
+        let toast = harness
+            .app
+            .overlay
+            .toasts
+            .last()
+            .unwrap_or_else(|| panic!("{mode:?}: no toast"));
+        assert!(
+            toast.text.contains("MDI or AUTO"),
+            "{mode:?}: {}",
+            toast.text
+        );
+        assert_eq!(toast.color, crate::theme::ERROR, "{mode:?}");
+    }
+}
+
+#[test]
+fn probe_run_is_accepted_in_mdi_mode() {
+    let mut harness = ProbeHarness::new(PanelMode::Mdi, false, true);
+    harness.enter_probe(ProbeCategory::OutsideCorners, "back_left_top_corner");
+    harness.frame(&[]);
+    assert!(
+        harness.app.probe.layout.run_reason_text.is_none(),
+        "{:?}",
+        harness.app.probe.layout.run_reason_text
+    );
+    screens::probe::run(&mut harness.app);
+    assert_eq!(harness.app.probe.error, None);
+    let sent = harness.mdi_sent();
+    assert_eq!(sent.len(), 1, "{sent:?}");
+    assert!(
+        sent[0].contains("o<probe_back_left_top_corner> call"),
+        "{}",
+        sent[0]
+    );
+    assert!(!harness
+        .app
+        .overlay
+        .toasts
+        .iter()
+        .any(|toast| toast.color == crate::theme::ERROR));
+}
+
+#[test]
+fn a_blocked_probe_run_in_a_manual_mode_toasts_once_per_press() {
+    let mut harness = ProbeHarness::new(PanelMode::Jog, false, true);
+    harness.enter_probe(ProbeCategory::OutsideCorners, "back_left_top_corner");
+    harness.frame(&[]);
+    // The frame alone must not toast: repainting the page is not a Run, and a
+    // toast on every frame would keep the banner up for ever.
+    assert_eq!(harness.app.overlay.toasts.len(), 0);
+    harness.frame(&[egui::Key::Enter]);
+    assert_eq!(harness.app.overlay.toasts.len(), 1);
+    assert!(
+        harness.probe_writes().is_empty(),
+        "{:?}",
+        harness.sent_debug()
+    );
+}
+
 // PR-06: every page entry starts with nothing selected.
 
 #[test]
